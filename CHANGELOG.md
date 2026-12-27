@@ -1,5 +1,161 @@
 # Changelog
 
+## 2026-12-27 — Re-verification against upstream (all ten tools)
+
+Every tool page, the README tables, the code review and the interactive matrix were
+re-read against the upstream trees in the sandbox; the previous pass was 2026-11-20.
+STATUS.md was regenerated the same day. Eight of the ten tools changed; Botasaurus changed
+one contact link and XDriver nothing. Nothing from the upstream trees was installed, built
+or executed. The clones hold history from about 2026-10-01, so no older commit was read on
+its own.
+
+### Versions and commits read
+
+| Tool | Documented on 2026-11-20 | Now | Commit read |
+|------|--------------------------|-----|-------------|
+| Camoufox (renamed Camoucat) | browser `v159.0-beta.42` (pre-release, Firefox 159.0; latest non-pre-release `v158.0.1-beta.41`), PyPI `0.5.9`, library pre-release `v0.5.10b1` | browser `v159.0-beta.53` (2026-12-27, pre-release, still Firefox 159.0; latest non-pre-release `v159.0-beta.48`, 2026-12-14); library tags `v0.5.12` (2026-12-14) and `v0.5.13b6` (2026-12-27) under the new name `camoucat`; old PyPI name `camoufox` `0.5.11` (2026-12-13) | `6950448` (launcher `CamouBrowser/camoucore` `9e0589e`) |
+| Patchright | GitHub release `v1.64.1`, npm `1.64.3`, PyPI `1.64.4`; three unreleased code commits on `main` | GitHub release and npm `1.66.1` (2026-12-18), after `v1.65.2` (2026-12-09) and `v1.66.0` (2026-12-11); PyPI still `1.64.4` (2026-11-02) | `8955cbb` (13 commits after `521ad98`; python `5ff6a45`, nodejs `ea0aa52`, dotnet `281bd1d`) |
+| SeleniumBase | `4.58.2` | `4.60.5` (2026-12-24) | `3b7e6dd` |
+| Botasaurus | core `4.0.97`, driver `4.0.101` | unchanged on PyPI; one monorepo commit, a contact link in `advanced.md` | `4868925`, `db1d291` |
+| XDriver | `v1.0.1` | unchanged, no commits since 2025-09-10 | `b610852` (rebrowser-patches statements checked at `27dd2cf`) |
+| CloakBrowser | wrapper `0.7.3`, Chromium `156.0.8078.47.1` on every platform | wrapper `0.8.1` (2026-12-14), Chromium `159.0.8154.58.4` (2026-12-23) on every platform for free and paid keys; 5 commits on `main` after the 0.8.1 release commit | `7d79a59` |
+| Scrapling | `0.5.1`; `main` had 7 docs/sponsor/CI-only commits after the tag | `0.5.4` (2026-12-13), after `0.5.2` (2026-11-29) and `0.5.3` (2026-12-06); `main` has 3 sponsor-only commits after the tag | `5ada7ab` |
+| Obscura | `v0.2.7`; `main` 100 commits past the tag | `v0.2.9` (2026-12-10), after `v0.2.8` (2026-11-30); `main` 82 commits past the tag (266 since `58a04dd`) | `508d54e` |
+| invisible_playwright | wrapper `0.57.1`, core `67.79.0` (both 2026-11-20), engine `firefox-67` (Firefox 159.0) | wrapper `79.67.0`, core `79.93.0`, engine `firefox-79` (all 2026-12-25; still Firefox 159.0); wrapper `main` carries an unreleased `79.70.0`; version numbers now start with the engine number | `f1c75b5`, core `c7db47c`, engine `main` `271699f` |
+| Clearcote | browser `v0.1.0-pre.25` (open Windows/Linux build on Chromium 151), `v0.1.0-pre.24` (open macOS arm64 build on 150); SDK `0.70.1` | browser `v0.1.0-pre.27` (2026-12-26; open Windows and Linux x64 build on Chromium 158) plus `v0.1.0-pre.26` (2026-12-04, pre-release; open Linux arm64 build on 151); open macOS arm64 build still `pre.24` on 150; SDK `0.82.0` (2026-12-27) | `7164142` (99 commits after `389653c`) |
+
+### What changed upstream
+
+- **Camoufox**: renamed **Camoucat** between 2026-12-12 and 2026-12-14 (package, binary, archives, imports; the old
+  `camoufox` package and names still work with a warning; repository now `daijro/camoucat`). The Python and TypeScript
+  launchers moved to `CamouBrowser/camoucore` (`dfb6f58`, 2026-11-28). **New default-on launcher telemetry** (first stable
+  library 0.5.10): anti-bot outcome counts per provider, versions and the proxy provider's domain are posted to
+  `api.camoubrowser.com` every 10 minutes and at close; `telemetry=False`, `CAMOUCAT_TELEMETRY=0` or `DO_NOT_TRACK=1`
+  turns it off. Top-level patches 65 to **89** (71 diff C/C++ sources), none removed. HTTP/3 goes through a SOCKS5 proxy's UDP relay, and
+  host-side DNS lookups behind a proxy are closed (`beta.53`). Headless mode renders on the host's GPU (`beta.49`). In the
+  library pre-releases since 0.5.13b2: **BrowserForge 2 replaces fpgen**, and an identity on the host's own OS claims no
+  GPU, so the browser reports its own. Preset bundles 284 and 112 to 239 and 88. `myuri` 4.0.0 to 5.1.5; humanized input
+  has been outside the browser in every release since `beta.43`. SOCKS5 proxy credentials are accepted.
+- **Patchright** 1.64.1 to **1.66.1** (GitHub and npm; PyPI stays at 1.64.4). The
+  route-based init-script injection and its CSP rewriting were **removed** (`8b42937`,
+  first in `v1.65.2`); init scripts are registered over CDP with `runImmediately`. The
+  README still describes the routes (Tier B). Flag removal list 12 to 16 (colour profile,
+  background throttling and occlusion); `ThirdPartyStoragePartitioning` is no longer
+  disabled. `--enable-unsafe-swiftshader` is passed again, because Playwright moved it to a
+  list the edit does not touch. User gestures go only to evaluations with
+  `isolatedContext: false`; that option now also covers `$eval` and `waitForFunction`, and in
+  Node.js it is an options key instead of a positional boolean. Marker events on the page
+  and default caret hiding in screenshots were dropped. Driver modules 34 to 36, client
+  modules 10 to 9. Release builds and npm publishing now run as separate jobs. The Python
+  tree was adapted to 1.65 (`ca8b575`) without a PyPI release; .NET gained a 1.65+ patch set.
+- **SeleniumBase** 4.58.2 to 4.60.5: headless CDP Mode was reworked. A headless browser that
+  reports a `Headless` user agent is quit and relaunched with a cleaned one; the driver then
+  sets a 1920x1080 virtual screen and the notification permission, and sends Client Hints
+  metadata with user-agent overrides (built for Google Chrome paths; other `Chrome/`-only
+  builds match no brand). CDP Mode page loads now run `solve_captcha()` automatically when the
+  title still contains an ellipsis after about a second (4.60.4; no off switch located).
+  **CDP Mode always passes `--no-sandbox` on Linux** (4.60.4; before, only as root or on
+  request). `UserAgentClientHint`, `WebRtcHideLocalIpsWithMdns` and three more features are no
+  longer disabled in UC and CDP Mode. UC Mode passes `--disable-popup-blocking` again unless
+  `enable_popup_blocking` is set. Under `uvx` / `uv run` the `seleniumbase` command starts the
+  MCP server. Selenium Grid commands and the Selenium IDE converter removed; `selenium` 4.55.0.
+- **Botasaurus**: no PyPI release and no code change. One commit replaces the WhatsApp number in
+  `advanced.md`; `botasaurus-driver` is unchanged since 2026-07-30.
+- **XDriver**: no change. rebrowser-patches, the lineage it repackages, released v1.2.0
+  (2026-12-27) with patch sets for `playwright-core` 1.66.1 and `puppeteer-core` 26.3.0 and
+  a "Leave no traces in the page" set (random names for Playwright's page globals and
+  events, no user activation from library reads; Tier B as to effect). XDriver's 2025
+  bundle predates it.
+- **CloakBrowser** 0.7.3 to 0.8.1: Stable moved 156 to 158 to **159** on every platform and the
+  README's patch count went from 87 to **108** (with Chromium 158; the added patches are not
+  listed). Breaking in 0.8.0: the `viewport` option is removed from the context launchers (a
+  size raises `TypeError` in Python and JS, compile error in .NET; use `--window-size`) and the
+  JS wrapper needs Node.js 22.12+ (`tar` 8). Per the README, third-party cookies and other stock
+  Chrome behavior are on by default since 159.0.8154.58.4, with new
+  `--fingerprint-network`, `--fingerprint-battery` and `--fingerprint-bluetooth` flags (Tier B).
+  0.7.4: `clear-cache` keeps the saved licence key; `cloakserve` resolves GeoIP without a proxy
+  and honours `--headless=false`. `SECURITY.md` added. Licence-key requirement, free-key terms
+  and the `--no-sandbox` default are unchanged; no outbound destination was added.
+- **Scrapling** 0.5.1 to 0.5.4: dependency floors rise to `patchright>=1.64.4`,
+  `playwright>=1.64.1` and `curl_cffi>=0.17.1` (still minimum versions, not pins).
+  **Defaults changed** (0.5.4): no Google `Referer` is added by any fetcher, and browser
+  fetches wait for `domcontentloaded` instead of `load`. `scrapling install` now installs
+  Patchright's Chromium instead of Playwright's (0.5.2). `executable_path` is gone from
+  Python, MCP and the CLI; only `SCRAPLING_EXECUTABLE_PATH` sets a custom browser. Ad
+  blocking and request routing moved to the separate `playwright-blocker` package (0.5.3),
+  which also adds a non-public-IP check (opt-in; always on in MCP). Saved browser state is
+  confined to one folder. `orjson` was replaced by `msgspec`. Launch flags (54/11/5), the
+  Cloudflare solver and the 17 MCP tools are unchanged. The README sponsor entry for a paid
+  token API covering Akamai, DataDome, Kasada and Incapsula was removed on 2026-12-08.
+- **Obscura** v0.2.7 to v0.2.9: still 14 CDP domains, 122 to 123 methods (`DOM.getFrameOwner`);
+  MCP still 38 tools plus the opt-in `web_search`, with a `--slim` listing of nine. Render
+  engine 74,722 to 77,004 lines. `--stealth` gained `--platform windows|macos|linux|host`
+  (Windows default; `android` on `main`): it sets the UA, `navigator.platform`, UA-CH and the
+  wreq emulation OS; the TLS profile stays Chrome 145. In stealth builds a `--user-agent`
+  override now also changes the client hints (v0.2.8) and platform fields (v0.2.9).
+  `OBSCURA_FINGERPRINT_SEED` and named identities (`--identity`) make the seeded JS values
+  repeatable; the pools are unchanged. A separate Linux `-webgl-preview` archive has an opt-in
+  WebGL 1 on SwiftShader (new eleventh crate `obscura-webgl`); standard archives still return
+  `null`. Canvas 2D `rect()` and `clip()` now follow the path model; text glyphs and audio stay
+  synthetic. Invalid proxy URLs fail closed. Non-test `.unwrap()` lines 103 to 148 and
+  `unsafe` 32 to 172, mostly in the WebGL helper.
+- **invisible_playwright** 0.57.1 to 79.67.0 (core 67.79.0 to 79.93.0; engine `firefox-67` to
+  `firefox-79`, still Firefox 159.0). **The wrapper and core left MIT**: since wrapper 0.63.1
+  and core 73.87.0 (2026-12-10) their own code is under PolyForm Noncommercial 1.0.0 with a
+  conditional permission for commercial use. **One compiled engine directory, `gfx/idwr`, is
+  now in a private repository**; at `firefox-67` its files were public. From 77.65.0 the first
+  version number is the engine's, so `<1` limits must change. The launch ping is still
+  mandatory; its call moved from `BrowserGlue` to a category entry. WebGL noise moved into the
+  shaders; WebGPU and audio noise were removed. A proxy that takes only names, or was not
+  measured, now receives the site's name besides the DoH lookup. The core also fetches OneCRL
+  and CRLite data, from the host's own address, and renews it when over a day old.
+  `bypass_csp=True` no longer switches CSP off. The wrapper's installed code
+  grew from 12.9k to 19.9k lines, the core's from 44.8k to 56.2k; repository tooling grew more.
+- **Clearcote**: the open Windows and Linux x64 build moved from Chromium 151 to **158** with
+  **63** patches (was 62; the new one, `901`, is build-only). New open Linux arm64 build on 151;
+  macOS arm64 stays on 150. SDK 0.70.1 to 0.82.0: behind a proxy a looked-up WebRTC IP is dropped
+  unless a licensed engine relays UDP over SOCKS5; new Windows profiles on a Windows host use that
+  PC's own fonts; Playwright's page events get random names; licensed downloads need an
+  Ed25519-signed manifest; `serve()` on Linux restarts with `--no-sandbox` when the sandbox cannot
+  start; `clearcote report <url>` writes a local file and uploads nothing. GeoIP lookup stays on by
+  default. Recorded mouse motion now needs a Pro licence, not any key (README, Tier B). The
+  coherence gate went from five to twelve checks, two of them known gaps (new: a WebGL2 PBO
+  readback mismatch a page can observe).
+
+### Corrections
+
+| Tool | Previous statement | Verified state |
+|------|--------------------|----------------|
+| Patchright | `chromiumPatch.ts` makes `--headless=new` unconditional | The edit looks for `PLAYWRIGHT_CHROMIUM_USE_HEADLESS_NEW` branches. The generated `patchright.patch` contains neither that name nor `--headless=new` at `521ad98` or `8955cbb` and shows Playwright's `--headless` unchanged, so the edit matches nothing |
+| Patchright | The patch removes `--enable-automation` from Playwright's default switches | It is on the removal list, but the upstream switch list shown in `patchright.patch` does not contain it at either pin, so nothing is removed |
+| SeleniumBase | The CAPTCHA click-solvers "still require a real display" | Only the PyAutoGUI paths and the DataDome slider do. The `solve_captcha()` CDP-click paths contain no PyAutoGUI call; already so at `11f3610` |
+| SeleniumBase page, comparison table | Botasaurus's `Runtime.enable` tell "not addressed" | No send in the driver source (untested at runtime), as `botasaurus.md` and the README already said |
+| Botasaurus page, comparison table | SeleniumBase mouse motion "none (PyAutoGUI clicks + jitter)" | None: a single eased PyAutoGUI move or a CDP click with randomised pauses, as `seleniumbase.md` says |
+| Obscura | The `"WebKit built-in PDF"` plugin entry does not appear in real Chrome's plugin set | It is one of Chrome's five PDF plugin entries (also in the sample fingerprint in BrowserForge's README); statement and limitation row removed |
+| Clearcote | CODE-REVIEW finding 1: `--no-sandbox` is not "in the default native launch path" | Playwright adds it to every default `launch()`; the SDKs do not set `chromiumSandbox` or strip the flag. The option restores the sandbox. Already true at `389653c` |
+| Clearcote | `main` was rewritten and starts at root commit `d5af782` | That was the boundary of the shallow clone; in the deeper clone `d5af782` has a parent and `fb3e7bb` is an ancestor of `HEAD` |
+
+### Code metrics
+
+`scripts/codemetrics.py` counts Camoufox as two repositories from this pass on (`camoufox`
+and `camoucore`), because its launchers moved to `CamouBrowser/camoucore` on 2026-11-28.
+The `camoufox` row alone is therefore not comparable with 2026-11-20. Most of the growth in
+invisible_playwright's two rows is repository tooling outside `src/`; the installed code is
+19.9k lines (wrapper) and 56.2k (core).
+
+### Pass notes
+
+- `scripts/verify.py` recorded a failed lookup as "no GitHub releases" and still wrote
+  STATUS.md. It now lists failed lookups, exits non-zero and leaves STATUS.md untouched.
+  Its entries follow the renamed repositories (`daijro/camoucat`, `oss-invisible/*`) and
+  include the `camoucat` packages.
+- `scripts/sandbox.sh` clones up to six repositories at a time and lists `camoucore` and
+  `firefox_antidetect_patch`; the old `invisible_firefox` entry no longer resolved.
+- Hexium Browser (issue #2) was re-checked against the
+  [inclusion criteria](METHODOLOGY.md#inclusion-criteria) and does not meet them: no engine
+  source is published, its last release is from 2026-09-13 (more than 90 days ago), and its
+  README still calls the only supported platform an alpha.
+
 ## 2026-11-20 — Re-verification against upstream (all ten tools)
 
 Every tool page, the README tables, the code review and the interactive matrix were

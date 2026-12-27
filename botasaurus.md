@@ -7,8 +7,8 @@
 > **Approach:** Direct Chrome DevTools Protocol control + Bézier-curve human input + Cloudflare challenge automation
 > **What is verified:** **zero** Selenium imports in `botasaurus_driver`; 58 files under `botasaurus_driver/cdp/` (54 generated domain modules plus `__init__.py`, `util.py`, `README.md`, `py.typed`); no `Runtime.enable` send in the driver source; Bézier cursor paths in `botasaurus_humancursor/.../human_curve_generator.py` (**Tier A**). Any "Selenium wrapper" description of Botasaurus is historical.
 > **Anti-bot service claims:** the README claims **Cloudflare WAF, Cloudflare Turnstile, DataDome** with ✅ against linked demo targets, and markets "undefeatable" scrapers (**Tier B** — vendor-selected demo targets, not a benchmark)
-> **Maintenance:** Core `botasaurus` **4.0.97** (2026-01-06, unchanged); `botasaurus-driver` **4.0.101** on PyPI (2026-08-10) — note the GitHub `setup.py` still reads 4.0.92, so **PyPI is ahead of the repo**. The monorepo's 13 commits since 2026-10-13 touch only the Node packages (`js/`); no new PyPI release. 5,854 stars, 508 forks, 9 contributors, 59 open issues, last push 2026-11-13. MIT.
-> **Verified:** 2026-11-20 against `omkarcloud/botasaurus` @ `3873a56` (13 commits after the 2026-10-13 read of `6c9260d`) and `botasaurus-driver` @ `db1d291` (unchanged since 2026-07-30).
+> **Maintenance:** Core `botasaurus` **4.0.97** (2026-01-06, unchanged); `botasaurus-driver` **4.0.101** on PyPI (2026-08-10) — note the GitHub `setup.py` still reads 4.0.92, so **PyPI is ahead of the repo**. The monorepo's only commit since 2026-11-13 changes a contact link in `advanced.md`; no new PyPI release. 5,918 stars, 512 forks, 9 contributors, 59 open issues, last push 2026-12-21. MIT.
+> **Verified:** 2026-12-27 against `omkarcloud/botasaurus` @ `4868925` (one commit after the 2026-11-20 read of `3873a56`) and `botasaurus-driver` @ `db1d291` (unchanged since 2026-07-30).
 
 ---
 
@@ -29,7 +29,7 @@ Botasaurus is a Python-based web scraping framework that markets itself as "The 
 | **CAPTCHA handling** | Cloudflare challenge automation (`bypass_cloudflare=True`). **Tier A** that the code path exists |
 | **Detection layers addressed** | Layer 1 (partially: no chromedriver, no `Runtime.enable` send in source), Layer 3 (mouse motion, click timing). Not Layer 2 or 4 |
 | **Package state** | Core `botasaurus` 4.0.97 (2026-01-06); `botasaurus-driver` 4.0.101 on PyPI (2026-08-10) while the repo `setup.py` reads 4.0.92 — PyPI is ahead of the published source |
-| **Project state** | 9 contributors, 59 open issues, last push 2026-11-13 (Node packages only since 2026-10-13) |
+| **Project state** | 9 contributors, 59 open issues, last push 2026-12-21 (one documentation line; last code change 2026-11-13, Node packages) |
 
 Vendor positioning ("The All in One Framework to Build Undefeatable Scrapers") is
 marketing copy; the fingerprint-layer gap above is the load-bearing technical
@@ -37,7 +37,7 @@ constraint.
 
 ---
 
-## Version & Maintenance Status (verified 2026-11-20)
+## Version & Maintenance Status (verified 2026-12-27)
 
 Botasaurus does **not** publish GitHub Releases — there are no tags/releases on the repo. Versioning happens by an auto-increment script (`increment_version.py`) that bumps the patch number in `setup.py` and auto-publishes to PyPI/npm (commit messages like `chore: autopublish 2026-06-29...`). So "current version" means "latest published package," not a release note.
 
@@ -52,13 +52,13 @@ Botasaurus does **not** publish GitHub Releases — there are no tags/releases o
 | `botasaurus` (Botasaurus **JS Driver**, Node/TS) | npm | **4.0.135** documented 2026-07-25; repo `package.json` now 4.0.138 (registry not re-checked) | — | Apache-2.0 |
 | `botasaurus-server` (Node scraper server) | npm | repo `package.json` 4.1.167 (was 4.1.163 at `6c9260d`; registry not checked) | — | Apache-2.0 |
 
-**Activity:** The monorepo (`omkarcloud/botasaurus`) is actively maintained — last push **2026-11-13**. Its 13 commits since 2026-10-13 (five maintainer commits, one merge commit and seven `chore: autopublish` version bumps) change only `js/botasaurus-js` and `js/botasaurus-server-js`; no Python package, launch flag or stealth code changed (see [What changed since 2026-10-13](#what-changed-since-2026-10-13)). The separate stealth-driver repo (`omkarcloud/botasaurus-driver`) is maintained more sporadically: its last public commits are two titled "fixes" (2026-07-27 and 2026-07-30, `db1d291`), after a gap since 2025-06-11; its `setup.py` still reads `version='4.0.92'` while PyPI is at 4.0.101 (Aug 2026). Earlier commits such as "Fixing Chrome v137, Extension Break" show they patch it to keep pace with new Chrome versions. The `setup.py` in the monorepo still reads `version='4.0.97'`.
+**Activity:** The monorepo (`omkarcloud/botasaurus`) is actively maintained — last push **2026-12-21**. That commit (`4868925`) replaces the WhatsApp number in `advanced.md` and is the only one since 2026-11-13. The 13 commits before it, from 2026-10-13 on, change only `js/botasaurus-js` and `js/botasaurus-server-js`; no Python package, launch flag or stealth code changed (see [Latest code changes](#latest-code-changes)). The separate stealth-driver repo (`omkarcloud/botasaurus-driver`) is maintained more sporadically: its last public commits are two titled "fixes" (2026-07-27 and 2026-07-30, `db1d291`), after a gap since 2025-06-11; its `setup.py` still reads `version='4.0.92'` while PyPI is at 4.0.101 (Aug 2026). Earlier commits such as "Fixing Chrome v137, Extension Break" show they patch it to keep pace with new Chrome versions. The `setup.py` in the monorepo still reads `version='4.0.97'`.
 
-**Status: actively maintained** (not abandoned). 5,854 GitHub stars, 508 forks, 9 contributors, 59 open issues.
+**Status: actively maintained** (not abandoned). 5,918 GitHub stars, 512 forks, 9 contributors, 59 open issues.
 
-### What changed since 2026-10-13
+### Latest code changes
 
-Read at `3873a56` (**Tier A**, not executed). Unreleased on PyPI; the Python packages are untouched.
+Made between 2026-10-13 and 2026-11-13, read at `3873a56` (**Tier A**, not executed); no code has changed since. Nothing new on PyPI; the Python packages are untouched.
 
 - **Botasaurus JS Driver** (`js/botasaurus-js`, `package.json` 4.0.135 → 4.0.138): Chrome is now started through a `ChromeLauncher.Launcher` instance whose Windows kill runs `taskkill /T /F` and the profile delete in the background (`src/page.ts`, `createBackgroundKill`, `createLauncherFs`); every launched Chrome is tracked and force-killed on process exit (`killLaunchedChromes`); a Chrome that launches but cannot be connected to over CDP is killed instead of being orphaned; consecutive launch failures are counted (`getChromeLaunchFailures`) so callers can stop. A `skipItem` option lets queued items be skipped without launching a browser (`src/playwright.ts`). The Chrome flag list is unchanged.
 - **botasaurus-server (Node)** (`js/botasaurus-server-js`, 4.1.163 → 4.1.167): task abort keeps a stopped task's results, retried data-file writes, NDJSON streaming for downloads and results, and new tests under `test/`.
@@ -343,7 +343,7 @@ python -m pip install botasaurus   # pulls botasaurus-driver, humancursor, api, 
 | **Parallelization** | Easy concurrent browser management |
 | **Caching** | Built-in result caching (with pluggable SQLite/Postgres storage) |
 | **Profile Management** | Full profiles + lightweight cookie-only "tiny" profiles |
-| **Active Development** | Monorepo last pushed 2026-11-13 (Node packages); the Python package directories were last touched on 2026-02-01 (`66ffc0d`) |
+| **Active Development** | Monorepo last pushed 2026-12-21 (a contact link); last code change 2026-11-13 (Node packages); the Python package directories were last touched on 2026-02-01 (`66ffc0d`) |
 | **MIT License** | Open source (core + Python packages; the npm JS Driver is Apache-2.0) |
 
 ### Limitations
@@ -365,7 +365,7 @@ python -m pip install botasaurus   # pulls botasaurus-driver, humancursor, api, 
 
 | Property | Botasaurus | Patchright | SeleniumBase | CloakBrowser |
 |---|---|---|---|---|
-| **Mouse-motion model** | Bézier + Gaussian noise + easing | none | none (PyAutoGUI clicks + jitter) | `humanize` (Tier B) |
+| **Mouse-motion model** | Bézier + Gaussian noise + easing | none | none (single eased move or CDP click, randomised pauses) | `humanize` (Tier B) |
 | **`Runtime.enable` tell** | no send in driver source (Runtime handlers commented out) | sends removed; isolated contexts, Console API disabled | Tier D — not located | Tier D — not in wrapper README |
 | **Engine-level fingerprint control** | none | none | none | C++ patches (Tier B, closed binary) |
 | **Cloudflare challenge automation** | `bypass_cloudflare=True` | none | click-solving for several vendors | none |

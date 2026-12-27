@@ -3,10 +3,10 @@
 > **Tool Type:** Browser Automation Framework — a patched, undetected drop-in replacement for Playwright
 > **Repository:** [github.com/Kaliiiiiiiiii-Vinyzu/patchright](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright) (driver) · [patchright-python](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright-python) · [patchright-nodejs](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright-nodejs) · [patchright-dotnet](https://github.com/DevEnterpriseSoftware/patchright-dotnet) (community)
 > **Approach:** Compile-time source patching of the Playwright driver via AST manipulation (ts-morph) — removes CDP-level automation tells rather than injecting JavaScript on top
-> **What is verified:** `patchright_driver_patch.ts` is a 275-line `ts-morph` transform over the Playwright driver source (**Tier A**). The driver patches remove the `Runtime.enable` sends and resolve execution contexts by hand (**Tier A**: `crPagePatch.ts`, `framesPatch.ts`); the project's README describes the result as executing JS in isolated execution contexts and disabling the Console API entirely (**Tier B**)
+> **What is verified:** `patchright_driver_patch.ts` is a 281-line `ts-morph` transform over the Playwright driver source (**Tier A**). The driver patches remove the `Runtime.enable` sends and resolve execution contexts by hand (**Tier A**: `crPagePatch.ts`, `crDevToolsPatch.ts`, `crServiceWorkerPatch.ts`, `framesPatch.ts`); the project's README describes the result as executing JS in isolated execution contexts and disabling the Console API entirely (**Tier B**)
 > **Anti-bot service claims:** the README lists **Cloudflare, Kasada, Akamai, DataDome** with ✅ (**Tier B** — no methodology, targets, or dates published; not reproduced here)
-> **Maintenance:** Auto-tracks Playwright releases (hourly release check in `patchright_release.yml`). GitHub release **v1.64.1** (2026-10-15), npm **1.64.3** (2026-11-02), PyPI **1.64.4** (2026-11-02), tracking Playwright 1.64.1. The npm and PyPI patch versions above 1.64.1 have no GitHub release or tag of their own (see [Build Process](#build-process)). 5,221 stars, 251 forks, 40 contributors, 10 open issues, last push 2026-11-13. Apache-2.0.
-> **Verified:** 2026-11-20 against `Kaliiiiiiiiii-Vinyzu/patchright` @ `521ad98` (`main`, ten commits after the 2026-10-13 read of `ba8bd9b`; the `v1.64.0` and `v1.64.1` tags both point at `2d2b887`, and the last three code commits on `main` are after them).
+> **Maintenance:** Auto-tracks Playwright releases (hourly release check in `patchright_release.yml`). GitHub release and npm **1.66.1** (both 2026-12-18), tracking Playwright 1.66.1; PyPI is still at **1.64.4** (2026-11-02), see [Wrapper repositories](#wrapper-repositories-per-language-differences). 5,548 stars, 270 forks, 41 contributors, 4 open issues, last push 2026-12-22. Apache-2.0.
+> **Verified:** 2026-12-27 against `Kaliiiiiiiiii-Vinyzu/patchright` @ `8955cbb` (`main`, the commit tagged `v1.66.1`; previous read `521ad98`, 13 commits earlier).
 
 ---
 
@@ -50,11 +50,11 @@ Standard Playwright is detectable because of *how it talks to Chrome*, independe
 await client.send('Runtime.enable');
 ```
 
-The README's second named leak is `Console.enable`; no driver patch module references that call (see section 2 below). The README also lists command-line flags (`--enable-automation`) and `navigator.webdriver` as detection points; init-script and binding handling is covered in sections 1 and 3.
+The README's second named leak is `Console.enable`; no driver patch module references that call (see section 2 below). The README also lists command-line flags (`--enable-automation`) and `navigator.webdriver` as detection points; init-script and binding handling is covered in sections 1 and 3, and the flags in section 4.
 
 ### Patchright's Solution
 
-Patchright applies a large stack of source patches — **34 driver-side patch modules** (in `driver_patches/`, 5,029 lines of TypeScript across its 36 files) plus **ten client-side patch modules** carried in the `patchright-nodejs` submodule, plus five protocol-spec (`*.yml`) mutations. The generated `patchright.patch` is 50,157 lines at `521ad98` (98 per-file diffs, +20,425 / −10,806). Its 43 `playwright-core` file diffs appear twice, once under `node_modules/playwright-core/src/` and once under `packages/playwright-core/src/`, with the same changed lines, so 9,437 of the added lines repeat an earlier hunk. The key mechanisms:
+Patchright applies a large stack of source patches — **36 driver-side patch modules** (in `driver_patches/`, 4,818 lines of TypeScript across its 38 files) plus **nine client-side patch modules** carried in the `patchright-nodejs` submodule, plus four protocol-spec (`*.yml`) mutations. The generated `patchright.patch` is 54,336 lines at `8955cbb` (98 per-file diffs, +21,477 / −12,160; last regenerated in `3ebd4aa`, the Playwright 1.66.0 port). Much of it is reformatting, because the patched files are also run through a formatter (`patchright_driver_patch.ts:270-281`). Its 43 `playwright-core` file diffs appear twice, once under `node_modules/playwright-core/src/` and once under `packages/playwright-core/src/`, with the same changed lines, so 9,690 of the added lines repeat an earlier hunk. The key mechanisms:
 
 #### 1. Runtime.enable Bypass (the biggest patch)
 
@@ -66,76 +66,80 @@ await client.send('Runtime.enable');  // Detectable!
 ```
 
 **Patchright:**
-- Removes the `Runtime.enable` sends from the patched driver (**Tier A**): `crPagePatch.ts:168-169` (the `FrameSession._initialize` promise list, together with the `Runtime.addBinding` call for Playwright's own binding) and `:456-462` (`_onAttachedToTarget`), `crDevToolsPatch.ts:22-31` and `crServiceWorkerPatch.ts:31-35`.
-- Removes Playwright's own isolated-world bootstrap and rebuilds context handling manually. In `crPagePatch.ts` the patch *strips out* the original `Page.createIsolatedWorld` call (l.203-209) and inserts its own loop that resolves the `"utility"` context lazily and re-evaluates page bindings per frame. Since `79fc6fc` (the Playwright 1.64.0 port, 2026-10-14) it keeps upstream's own `localFrames` collection instead of declaring its own, and evaluates binding sources explicitly in the main world:
+- Removes the `Runtime.enable` sends from the patched driver (**Tier A**): `crPagePatch.ts:126-138` (the `FrameSession._initialize` promise list, together with the `Runtime.addBinding` call for Playwright's own binding) and `:438-444` (`_initializeWorker`), `crDevToolsPatch.ts:22-31` and `crServiceWorkerPatch.ts:31-35`.
+- Removes Playwright's own isolated-world bootstrap and rebuilds context handling manually. In `crPagePatch.ts` the patch *strips out* the original `Page.createIsolatedWorld` call (l.168-174) and inserts its own loop over upstream's `localFrames` that resolves the `"utility"` context lazily and re-evaluates page bindings per frame in the main world:
 
   ```javascript
-  // driver_patches/crPagePatch.ts:217-223 — loop inserted at the top of the non-initial-page branch (template text from the AST edit);
-  // localFrames is Playwright's own variable, which the patch no longer removes
+  // driver_patches/crPagePatch.ts:183-187 — loop inserted at the top of the non-initial-page branch (template text from the AST edit)
   for (const frame of localFrames) {
     this._page.frameManager.frame(frame._id)._context("utility").catch(() => {});
     for (const binding of this._crPage._browserContext._pageBindings.values())
       frame.evaluateExpression(nullProgress, binding.source, { isFunction: false, world: 'main' }).catch(e => {});
   }
   ```
-- `framesPatch.ts:198-301` replaces `Frame.context()` with a lazy `_context(world)`: the main-world context id comes from `Runtime.evaluate("globalThis")` with `serializationOptions: { serialization: "idOnly" }` and is parsed out of the returned `objectId` (l.247-256); an iframe's main world is resolved through `DOM.getFrameOwner` → `DOM.describeNode` → `DOM.resolveNode` (l.170-196); the isolated world is created on first use with `Page.createIsolatedWorld` (l.272). Since `88cf0a0` these lookups are cached per frame as promises (`_mainWorldContextPromise` and siblings). Since `86be858` (2026-10-01, first released in `v1.64.0`) the two lookups use `send` instead of `_sendMayFail` and rethrow session-closed errors (l.213-215; commit title: "Fix request listener leak and crash retry loop").
-- Adds an `isolatedContext?: boolean` parameter throughout the evaluate chain (`server/javascript.ts`, `frameSelectors.ts`, and the `frame.yml` / `handles.yml` / `worker.yml` protocol specs) so callers can choose the **Main** or **Isolated** world. The "choose execution context (Main/Isolated)" TODO is now done. On the client side the parameter defaults to `true` (`patchright-nodejs` `client_patches/pagePatch.ts:54,76`; an `isolated_context` keyword with default `True` in the Python wrapper), so `page.evaluate()` runs in the isolated world unless `false` is passed; the READMEs state the same default.
-- `crExecutionContextPatch.ts` (new since the previous verification) adds `CRExecutionContext.findFunctions` (l.13-81), which finds the `callbackBridge` function objects of bindings created with `noGlobal` through `Runtime.evaluate`, `Runtime.getProperties` and `Runtime.queryObjects`; `utilityScriptPatch.ts` adds the matching `takeFunctionCallback` hook and `javascriptPatch.ts:10-35` the `ExecutionContext.findFunctions` entry point.
+- `framesPatch.ts:217-314` replaces `Frame.context()` with a lazy `_context(world)`: the main-world context id comes from `Runtime.evaluate("this")` with `serializationOptions: { serialization: "idOnly" }` and is parsed out of the returned `objectId` (l.265-275; the expression was `globalThis` until the 1.65 port, whose comment for the matching worker change says page code could redefine it, `javascriptPatch.ts:84`); an iframe's main world is resolved through `DOM.getFrameOwner` → `DOM.describeNode` → `DOM.resolveNode` (l.189-215); the isolated world is created on first use with `Page.createIsolatedWorld` (l.291). The lookups are cached per frame as promises (`_mainWorldContextPromise` and siblings), and session-closed errors are rethrown (l.232-234).
+- Adds an `isolatedContext` parameter throughout the evaluate chain (`server/javascript.ts`, `frames.ts`, `dom.ts` and the `frame.yml` / `handles.yml` / `worker.yml` protocol specs) so callers can choose the **Main** or **Isolated** world. The client side defaults it to `true`, so `page.evaluate()` runs in the isolated world unless `false` is passed; the READMEs state the same default. Since the 1.65/1.66 ports it also covers `$eval` / `$$eval` (`eval_on_selector*`) and `waitForFunction`. In Node.js it is now a key of the options object, `evaluate(fn, arg, { isolatedContext: false })`, instead of a third positional boolean, which the client rejects (`patchright-nodejs` `client_patches/framePatch.ts:40`, `utils.ts:23-27`); Python keeps the `isolated_context` keyword (default `True`).
+- Passes a user gesture (`userGesture`) to Chromium only for evaluations that explicitly set `isolatedContext: false` (`crExecutionContextPatch.ts:83-90`, `frameDispatcherPatch.ts:24,41`; new in the 1.65 port, whose comment says a gesture activates the page through `navigator.userActivation`). APIs that need user activation, such as `window.open`, therefore have to be called from the main world (Node.js and Python READMEs).
+- `crExecutionContextPatch.ts` adds `CRExecutionContext.findFunctions` (l.13-81), which finds the `callbackBridge` function objects of bindings created with `noGlobal` through `Runtime.evaluate`, `Runtime.getProperties` and `Runtime.queryObjects`; `utilityScriptPatch.ts` adds the matching `takeFunctionCallback` hook and `javascriptPatch.ts:11-40` the `ExecutionContext.findFunctions` entry point. The heap search now runs only for bindings that init scripts use (`javascriptPatch.ts:35-38`, `crPagePatch.ts:349-359`).
 
 #### 2. Console.enable Bypass — by disabling the Console API entirely
 
-The README says Patchright patches the Console leak by **disabling the Console API altogether** (**Tier B**). In the source, no driver patch module references `Console.enable` (**Tier A**: search of `driver_patches/` and of the generated `patchright.patch`); the Console effect appears to follow from the Runtime-domain removal in section 1 (inference, not tested here). The driver's CI is consistent with that: `utils/modify_tests.ts` skips upstream console-dependent tests with the reason that the Console CDP domain is disabled, and `utils/detection_smoke_test.mjs` asserts that logging an `Error` whose `stack` is a getter causes no `stack` reads. The practical cost: `console.log()` and friends are effectively dead inside a Patchright browser. The README's guidance is to use JavaScript loggers if you must (while noting those, too, can be detected).
+The README says Patchright patches the Console leak by **disabling the Console API altogether** (**Tier B**). In the source, no driver patch module references `Console.enable` (**Tier A**: search of `driver_patches/` and of the generated `patchright.patch`); the Console effect appears to follow from the Runtime-domain removal in section 1 (inference, not tested here). The driver's CI is consistent with that: `utils/modify_tests.ts` marks upstream console-dependent tests as `fixme` with the reason that the Console CDP domain is disabled (l.13), and `utils/detection_smoke_test.mjs` asserts that logging an `Error` whose `stack` is a getter causes no `stack` reads. The practical cost: `console.log()` and friends are effectively dead inside a Patchright browser. The README's guidance is to use JavaScript loggers if you must (while noting those, too, can be detected).
 
-#### 3. Init-Script Injection (README: Playwright Routes instead of CDP)
+#### 3. Init-Script Injection (README: Playwright Routes; source: CDP)
 
-The README (**Tier B**) says that, to run init scripts without `Runtime.enable`, Patchright injects JavaScript into HTML responses through **Playwright Routes** rather than a CDP `addScriptToEvaluateOnNewDocument` call. What the source contains (**Tier A**, read at `26ab9ae`, `ba8bd9b` and `521ad98`, not executed; line numbers below are at `521ad98`, and `patchright-nodejs` at `a2e746c`, whose only commits since the previous read are README sponsor edits):
+The README (**Tier B**) says that, to run init scripts without `Runtime.enable`, Patchright injects JavaScript into HTML requests through **Playwright Routes**. At `8955cbb` the source no longer contains that mechanism (**Tier A**, not executed; `patchright-nodejs` read at `ea0aa52`):
 
-- **Client side** (`patchright-nodejs` `client_patches/pagePatch.ts:27-47`, `browserContextPatch.ts:27-47`): `addInitScript`, `exposeBinding` and `exposeFunction` first call `installInjectRoute()`, which registers a `**/*` route that calls `route.fallback({ patchrightInitScript: true })` for `http(s)` document requests (the flag is carried through the `network.yml` protocol spec).
-- **Server side** (`crNetworkManagerPatch.ts`): `RouteImpl.continue` with that flag sends `Fetch.continueRequest` with `interceptResponse: true` (l.581-607); the response-stage event reads the body with `Fetch.getResponseBody` and calls `fulfill` (l.609-647). `fulfill` (l.411-522) can insert one self-removing `<script>` per init script into the `<head>`, and rewrites `content-security-policy` / `-report-only` response headers and `<meta http-equiv="Content-Security-Policy">` tags through `_fixCSP` (l.218-330). `_fixCSP` adds the nonce found in the existing CSP (or `'unsafe-inline'` when there is none), `'unsafe-eval'` and a wildcard source to `script-src` and relaxes `style-src`, `img-src` / `font-src`, `connect-src` and `frame-ancestors`.
-- **What feeds `fulfill`:** it builds the `<script>` tags from `_mainFrameSession._evaluateOnNewDocumentScripts` (l.417-422) and injects nothing when that list is empty. At `88cf0a0` the patched `FrameSession._evaluateOnNewDocument` appended every init script to that list *and* called CDP `Page.addScriptToEvaluateOnNewDocument`. Since commit `e8295b9` (2026-08-17) it only makes the CDP call (`crPagePatch.ts:495-500` at `521ad98`), and a search of `driver_patches/`, the generated `patchright.patch` and the three wrapper repositories at `521ad98` still finds no code that adds to the list (it is declared at `crPagePatch.ts:111` and only filtered at `:505`). Read from source, the route-injection branch therefore has nothing to inject at `26ab9ae`, `ba8bd9b` or `521ad98`. Context- and page-level init scripts and bindings are registered through `Page.addScriptToEvaluateOnNewDocument`; since `79fc6fc` (2026-10-14, in `v1.64.0`) the init scripts are registered with `runImmediately: true`, only after every binding wrapper has been installed (`crPagePatch.ts:239-250`), and each binding wrapper is likewise registered with `runImmediately` (`crPagePatch.ts:299`). The README text did not change. No runtime test was run here, so the behaviour of the published packages is unconfirmed (**Tier D**).
+- **Route injection was removed** in `8b42937` (2026-12-08, the Playwright 1.65 port, first released in `v1.65.2`) together with `patchright-nodejs` `6aed4bd`. Gone are the client's `**/*` route (`installInjectRoute()`), the `patchrightInitScript` flag and its `network.yml` entry, and on the server side the response interception, the `<script>` insertion into `<head>` and the rewriting of `Content-Security-Policy` headers and `<meta>` tags (`_fixCSP`). A search of `driver_patches/`, the generated `patchright.patch` and the Node.js and Python wrapper repositories finds none of these names; the .NET patcher keeps them only for Playwright ≤ 1.64. The injected-script list had not been populated since `e8295b9` (2026-08-17), so in the releases before `v1.65.2` the route was registered with nothing to inject.
+- **What runs now:** context- and page-level init scripts are registered through CDP `Page.addScriptToEvaluateOnNewDocument` with `runImmediately: true`, right after the target resumes; binding wrappers are registered the same way just before it resumes (`crPagePatch.ts:204-236`, `:280`, `:478-482`). The code comment gives the reason for the order: without `Runtime.enable`, Chrome runs scripts registered on a paused `about:blank` popup twice.
+- **Bindings:** a wrapper that runs before Chromium has installed the raw binding now defines a temporary accessor on the global object and queues calls until the binding arrives (`pageBindingPatch.ts:71-102`, `aabca2b`). Disposed bindings are removed from the frame sessions and from later contexts (`crPagePatch.ts:284-296`).
 
-```html
-<!-- Template built by fulfill() (crNetworkManagerPatch.ts:493-497) -->
-<script class="<initScriptTag>" nonce="..." id="randomId" type="text/javascript">
-  document.getElementById("randomId")?.remove();  // self-delete
-  /* init script source */
-</script>
-```
-
-> **Project-stated caveat (README, Tier B):** route-based injection can trip the same edge cases any Playwright Route can, and the injected init scripts are theoretically detectable by timing attacks. The maintainers state that no current anti-bot checks for that timing side-channel and rate the risk low. The driver's own test skip list (`utils/modify_tests.ts`, **Tier A**) additionally records that route-injected init scripts cannot affect `about:blank` / `data:` pages and that CSP restrictions are intentionally relaxed for injected scripts.
+The README text did not change, including its caveats about Route side effects and timing attacks on injected init scripts (rated low risk by the maintainers); both describe the removed mechanism. The CI smoke test adds an init script and an exposed function in Chrome and checks that they work and leave no `__pw*` / `__playwright*` globals (`utils/detection_smoke_test.mjs`). PyPI 1.64.4 predates the removal.
 
 #### 4. Command-Line Flag Sanitization
 
-`chromiumSwitchesPatch.ts` (l.28-51) rewrites Playwright's default Chromium switches. Verified against source, it **removes** the following flags (the README highlights the first five):
+`chromiumSwitchesPatch.ts` (l.28-55) rewrites Playwright's default Chromium switches. It **removes** the following flags (the README highlights the first five):
 
-- `--enable-automation` (the `assistantMode ? '' : '--enable-automation'` entry is removed — `navigator.webdriver` tell)
+- `--enable-automation` (`navigator.webdriver` tell; see the note below)
 - `--disable-popup-blocking`
 - `--disable-component-update` (removed so the browser doesn't look like a stealth driver)
 - `--disable-default-apps`
 - `--disable-extensions` (removed so extensions work)
-- `--disable-client-side-phishing-detection`
+- `--disable-client-side-phishing-detection` (see the note below)
 - `--disable-component-extensions-with-background-pages`
 - `--allow-pre-commit-input`
 - `--disable-ipc-flooding-protection`
 - `--metrics-recording-only`
 - `--unsafely-disable-devtools-self-xss-warnings`
 - `--disable-back-forward-cache`
+- `--force-color-profile=srgb`
+- `--disable-background-timer-throttling`, `--disable-renderer-backgrounding`, `--disable-backgrounding-occluded-windows` (these three and the colour profile were added to the list in the 1.65 port)
 
 and **adds**:
 
 - `--disable-blink-features=AutomationControlled` (README: avoids `navigator.webdriver` detection)
 
-Playwright's `--disable-features=` switch is **kept**. Playwright builds it as `'--disable-features=' + disabledFeatures.join(',')`, so the literal `--disable-features=ImprovedCookieControls,…` string the patch used to list for removal never matched; the generated `patchright.patch` at `26ab9ae` and `ba8bd9b` carries the switch on both sides (**Tier A**). Since `929d804` (2026-10-24, on `main` after the `v1.64.1` tag) the patch instead rewrites the `disabledFeatures` filter to drop only `MediaRouter` from that list (l.12-17; comment: "Keep native Presentation API errors consistent with regular Chrome"; commit title: "Fix Playwright 1.64.1 compatibility and MediaRouter detection"). The rest of Playwright's disabled-feature list was not read here, because the Playwright source is not in the sandbox.
+The removal is a silent filter on exact source text. The upstream switch list shown in the generated `patchright.patch` contains neither `--enable-automation` nor, since Playwright 1.65 or 1.66, `--disable-client-side-phishing-detection`, so 14 of the 16 entries currently match something (**Tier A**).
 
-`chromiumPatch.ts:15-32` additionally makes `--headless=new` unconditional (it replaces the `PLAYWRIGHT_CHROMIUM_USE_HEADLESS_NEW` branches) and drops `--enable-unsafe-swiftshader` from the default arguments.
+Playwright's `--disable-features=` switch is **kept**, but the patch rewrites the `disabledFeatures` filter to drop `MediaRouter` and, since the 1.65 port, `ThirdPartyStoragePartitioning` from the list (l.12-17; comment: "Keep native Presentation API errors and third-party storage partitioning consistent with regular Chrome"). The rest of Playwright's disabled-feature list was not read here, because the Playwright source is not in the sandbox.
+
+`chromiumPatch.ts:15-32` contains two further edits that match nothing at `8955cbb`: making `--headless=new` unconditional (it looks for `PLAYWRIGHT_CHROMIUM_USE_HEADLESS_NEW` branches, and the generated patch shows neither that name nor an added `--headless=new`) and dropping `--enable-unsafe-swiftshader` (Playwright moved that switch into the `chromiumSwitches` list, which this edit does not touch). The patched driver therefore passes Playwright's own `--headless` in headless mode and `--enable-unsafe-swiftshader` in every mode. The second edit still worked at `521ad98`. Keeping the flags above off also changes behaviour: `utils/modify_tests.ts:23-34` records that the back/forward cache, popup blocking and Chromium's component extensions stay active in headed Chromium and Chrome.
 
 #### 5. Closed Shadow Root & XPath Access
 
-`frameSelectorsPatch.ts` + `XPathSelectorEnginePatch.ts` let ordinary Playwright locators reach into **closed** shadow roots (which normal Playwright cannot), including **XPath selectors inside closed shadow roots**. You just use normal locators; the patch resolves the piercing internally. Per source: `frameSelectorsPatch.ts` adds `_hasClosedShadowRoots()` (a `DOM.getDocument` call with `depth: -1, pierce: true`, l.33-48) and finds closed roots through `DOM.describeNode` with `pierce: true` and `DOM.resolveNode` (l.263-312); for XPath, `XPathSelectorEnginePatch.ts:17-55` parses a shadow root's `innerHTML` with `DOMParser`, evaluates the expression against that copy and maps the matches back to the live elements by position. `utils/custom_tests/closed-shadow-root.spec.ts` (new since the previous verification) is one of three project-specific specs that `utils/modify_tests.ts` copies into the Playwright test tree.
+`frameSelectorsPatch.ts` + `XPathSelectorEnginePatch.ts` let ordinary Playwright locators reach into **closed** shadow roots (which normal Playwright cannot), including **XPath selectors inside closed shadow roots**. You just use normal locators; the patch resolves the piercing internally. Per source: `_describeClosedShadowRoots()` calls `DOM.describeNode` with `depth: -1, pierce: true` on the document or scope and checks the result for closed roots (`frameSelectorsPatch.ts:28-62`; until the 1.65 port this was a `DOM.getDocument` call); closed roots are then resolved with `DOM.resolveNode` and queried one by one (`framesPatch.ts:1188-1232`). When there are none, the injected script runs a single query (`framesPatch.ts:509-523`). For XPath, `XPathSelectorEnginePatch.ts:17-55` parses a shadow root's `innerHTML` with `DOMParser`, evaluates the expression against that copy and maps the matches back to the live elements by position. `utils/custom_tests/closed-shadow-root.spec.ts` is one of three project-specific specs that `utils/modify_tests.ts` copies into the Playwright test tree.
 
 #### 6. CLI Aliasing
 
-`cliAliasPatch.ts` string-replaces "Playwright" with "Patchright" in the CLI help text and messages (`cli/program.ts`, `cli/programWithTestStub.ts`, `server/android/android.ts`, `server/registry/index.ts`), so `patchright install chromium`, `patchright version`, etc. print Patchright branding. The `patchright` command name itself comes from the package build: the npm `bin` entry set in `patchright-nodejs/patchright_rebranding.ts:197-198`, and a `patchright` console script (replacing `playwright`) in the Python build (`patch_python_package.py:98-99`).
+`cliAliasPatch.ts` string-replaces "Playwright" with "Patchright" in the CLI help text and messages (`cli/program.ts`, `cli/programWithTestStub.ts`, `server/android/android.ts`, `server/registry/index.ts`), so `patchright install chromium`, `patchright version`, etc. print Patchright branding. The `patchright` command name itself comes from the package build: the npm `bin` entry set in `patchright-nodejs/patchright_rebranding.ts:206-208`, and a `patchright` console script (replacing `playwright`) in the Python build (`patch_python_package.py:111-112`).
+
+#### 7. Page-Visible Side Effects of Automation
+
+Added in the 1.65 port (`8b42937`), read from source and not tested at runtime (**Tier A** for the edits):
+
+- `injectedScriptPatch.ts:14-20` hands marked target elements to the trace snapshot recorder directly instead of dispatching marker events on the page; `:22-27` gives Playwright's listener-removal check event a random name.
+- `domPatch.ts:24-36` builds element-handle previews in the utility world instead of running the injected script in the page's main world.
+- `screenshotterPatch.ts:35-45` hides the text caret for screenshots only when `caret: 'hide'` is passed, because hiding it writes to the `style` attribute of inputs.
 
 ---
 
@@ -143,12 +147,12 @@ Playwright's `--disable-features=` switch is **kept**. Playwright builds it as `
 
 | Detection Method | How Patchright Defeats It | Source |
 |---|---|---|
-| `navigator.webdriver` | `--disable-blink-features=AutomationControlled` added, `--enable-automation` removed | `chromiumSwitchesPatch.ts` |
+| `navigator.webdriver` | `--disable-blink-features=AutomationControlled` added; `--enable-automation` is on the removal list (section 4) | `chromiumSwitchesPatch.ts` |
 | `Runtime.enable` timing/probe | `Runtime.enable` sends removed; execution contexts resolved by hand | `crPagePatch.ts`, `crDevToolsPatch.ts`, `crServiceWorkerPatch.ts`, `framesPatch.ts`, `javascriptPatch.ts` |
 | Console API probe (README: `Console.enable`) | README: Console API disabled; no patch module references `Console.enable` (section 2) | `crPagePatch.ts` (Runtime removal) |
-| Init-script fingerprinting | README: HTML-response injection through Routes with a self-removing `<script>`. Source at `521ad98`: CDP `Page.addScriptToEvaluateOnNewDocument` registration (with `runImmediately`), with the route-injection list not populated (section 3) | `crPagePatch.ts`, `crNetworkManagerPatch.ts` |
-| CSP blocking injected scripts | `_fixCSP` rewrites CSP response headers and `<meta>` CSP tags (reached only when the injection list is non-empty) | `crNetworkManagerPatch.ts` |
-| Stealth-driver flag tells | `--disable-component-update` etc. removed; `MediaRouter` dropped from Playwright's disabled features (on `main` after `v1.64.1`) | `chromiumSwitchesPatch.ts` |
+| Init-script fingerprinting | README: HTML injection through Routes. Source at `8955cbb`: CDP `Page.addScriptToEvaluateOnNewDocument` with `runImmediately`; the route mechanism and its CSP rewriting were removed (section 3) | `crPagePatch.ts` |
+| User activation and element markers | `userGesture` only for explicit main-world evaluations; no marker events on the page; previews built in the utility world (sections 1 and 7) | `javascriptPatch.ts`, `injectedScriptPatch.ts`, `domPatch.ts` |
+| Stealth-driver flag tells | `--disable-component-update` etc. removed; `MediaRouter` and `ThirdPartyStoragePartitioning` dropped from Playwright's disabled features | `chromiumSwitchesPatch.ts` |
 | Closed shadow-root probes | Locators/XPath pierce closed shadow roots | `frameSelectorsPatch.ts`, `XPathSelectorEnginePatch.ts` |
 
 ---
@@ -244,7 +248,7 @@ const { chromium } = require('patchright');
 | CDP-level changes | Removes the `Runtime.enable` sends and the listed Chromium flags in the driver source rather than injecting JS on top of it |
 | Drop-in Playwright API | Full Playwright API; change the import and you're done |
 | Auto-tracks Playwright | An hourly workflow releases when a new upstream Playwright tag appears and the test run passes |
-| Multi-language | Python, Node.js, and community .NET packages; all three repositories have commits in November 2026 (two of them README-only) |
+| Multi-language | Python, Node.js, and community .NET packages; all three repositories have code commits in December 2026 |
 | Closed shadow-root + XPath | Reaches elements normal Playwright cannot |
 | `patchright` CLI | CLI text rebranded; the `patchright` command name is set in the package build |
 | Open source, Apache 2.0 | Every patch is a readable `.ts` file; the full generated diff ships as `patchright.patch` |
@@ -257,10 +261,10 @@ const { chromium } = require('patchright');
 | Chromium only | Firefox / WebKit unsupported |
 | No fingerprint spoofing | No canvas/WebGL/audio/screen spoofing or fingerprint rotation (no module in `driver_patches/` touches them) |
 | No TLS/JA3 impersonation | Uses real Chromium's network stack; no curl_cffi-style impersonation |
-| Init-script timing leak | README: route-injected init scripts are theoretically timing-detectable (project-rated low risk); section 3 describes what the current source does |
-| Route side-effects | `installInjectRoute()` registers a `**/*` route once `addInitScript`, `exposeBinding` or `exposeFunction` is used; README: Route-related quirks can appear |
-| Some Playwright tests fail | Passes most but not all upstream tests; a few bugs are deemed unfixable/irrelevant (see issue #30); `utils/modify_tests.ts` holds a per-test skip list with reasons |
-| Isolated-world `evaluate` default | `evaluate` / `evaluateHandle` default to `isolatedContext = true` (client patches), so page globals are not visible unless `false` is passed; `modify_tests.ts` records evaluate-argument and global-visibility differences |
+| README and source differ on init scripts | The README describes route-based injection and its side effects; the source registers init scripts over CDP (section 3) |
+| WebSocket routes unsupported | `utils/modify_tests.ts:15-16` states that Patchright does not support WebSocket routes (**Tier B**) |
+| Some Playwright tests fail | Passes most but not all upstream tests; a few bugs are deemed unfixable/irrelevant (see issue #30); `utils/modify_tests.ts` holds a per-test `fixme` list with reasons |
+| Isolated-world `evaluate` default | `evaluate` / `evaluateHandle` default to the isolated world, as do `$eval`, `$$eval` and `waitForFunction`, so page globals are not visible unless `isolatedContext: false` is passed |
 | "Undetectable" is the project's framing | The mechanism is CDP-tell removal; it addresses Layer 1 only |
 
 ---
@@ -271,9 +275,9 @@ const { chromium } = require('patchright');
 
 ```
 patchright_driver_patch.ts        # orchestrator: runs every patch against a Playwright checkout
-   ├── driver_patches/*.ts        # 34 SERVER-side patch modules (ts-morph AST edits)
-   ├── patchright-nodejs/ (submodule)  # 10 CLIENT-side patch modules (browserContext, clientHelper, clock, frame, jsHandle, locator, network, page, tracing, worker)
-   └── protocol/spec/*.yml         # 5 YAML mutations (adds isolatedContext / patchrightInitScript / focusControl params)
+   ├── driver_patches/*.ts        # 36 SERVER-side patch modules (ts-morph AST edits)
+   ├── patchright-nodejs/ (submodule)  # 9 CLIENT-side patch modules (browserContext, clientHelper, elementHandle, frame, jsHandle, locator, network, page, worker)
+   └── protocol/spec/*.yml         # 4 YAML mutations (adds isolatedContext / focusControl params)
                     │
                     ▼
              ts-morph applies AST edits + YAML edits
@@ -283,44 +287,46 @@ patchright_driver_patch.ts        # orchestrator: runs every patch against a Pla
              (patchright.patch is a generated diff kept as documentation only)
 ```
 
-### The 34 driver patch modules (`driver_patches/index.ts`)
+### The 36 driver patch modules (`driver_patches/index.ts`)
 
 ```
-browserContextDispatcherPatch   crNetworkManagerPatch     pageBindingPatch
-browserContextPatch             crPagePatch               pageDispatcherPatch
-buildPatch                      crServiceWorkerPatch      pagePatch
-chromiumPatch                   frameDispatcherPatch      recorderPatch
-chromiumSwitchesPatch           frameSelectorsPatch       screenshotterPatch
-cliAliasPatch                   framesPatch               snapshotterInjectedPatch
-clockPatch                      javascriptPatch           snapshotterPatch
-crBrowserPatch                  jsHandleDispatcherPatch   tracingPatch
-crCoveragePatch                 launchAppPatch            utilityScriptPatch
-crDevToolsPatch                 networkDispatchersPatch   utilityScriptSerializersPatch
-crExecutionContextPatch         networkPatch              XPathSelectorEnginePatch
-credentialsPatch
+browserContextDispatcherPatch   crNetworkManagerPatch           networkPatch
+browserContextPatch             crPagePatch                     pageBindingPatch
+buildPatch                      crServiceWorkerPatch            pageDispatcherPatch
+chromiumPatch                   domPatch                        pagePatch
+chromiumSwitchesPatch           elementHandlerDispatcherPatch   recorderPatch
+cliAliasPatch                   frameDispatcherPatch            screenshotterPatch
+clockPatch                      frameSelectorsPatch             snapshotterInjectedPatch
+crBrowserPatch                  framesPatch                     snapshotterPatch
+crCoveragePatch                 injectedScriptPatch             tracingPatch
+crDevToolsPatch                 javascriptPatch                 utilityScriptPatch
+crExecutionContextPatch         jsHandleDispatcherPatch         utilityScriptSerializersPatch
+credentialsPatch                launchAppPatch                  XPathSelectorEnginePatch
 ```
 
-The heaviest modules by size: `framesPatch.ts` (~52 KB — the `Runtime.enable` avoidance and context management), `crNetworkManagerPatch.ts` (~25 KB — network interception, route fulfilment and CSP rewriting), `crPagePatch.ts` (~22 KB — script injection & bindings), `frameSelectorsPatch.ts` (~18 KB — shadow-root piercing), `utilityScriptSerializersPatch.ts` (~14 KB). `driver_patches/` contains 36 files: the 34 modules plus `index.ts` and `utils.ts`.
+The heaviest modules by size: `framesPatch.ts` (~55 KB — the `Runtime.enable` avoidance and context management), `crPagePatch.ts` (~21 KB — init scripts & bindings), `utilityScriptSerializersPatch.ts` (~14 KB), `pagePatch.ts` (~11 KB), `frameSelectorsPatch.ts` (~10 KB — shadow-root detection) and `crNetworkManagerPatch.ts` (~10 KB, from ~25 KB before the route-injection code was removed). `driver_patches/` contains 38 files: the 36 modules plus `index.ts` and `utils.ts`.
 
 ### Build Process
 
 1. `.github/workflows/patchright_release.yml` runs hourly and on manual dispatch. `utils/release_version_check.sh` compares the latest `microsoft/playwright` release tag with the release tags of this repository and proceeds when the Playwright tag has no matching release.
 2. It clones `microsoft/playwright` at that tag (`git clone ... --branch <tag>`, then `npm ci`) and updates the `patchright-nodejs` submodule — the only submodule — for the client patches.
-3. Before anything is published, `patchright_tests.yml` applies the patches, builds, installs Chromium and Chrome, and runs `utils/detection_smoke_test.mjs` (asserts that `navigator.webdriver` is not `true`, that no `__pw*` / `__playwright*` globals exist, and that console serialization does not read `Error.stack`, in the main page, an iframe and a popup), then Playwright's own `chromium-page` and `chromium-library` test projects with the per-test skip list in `utils/modify_tests.ts` and three project-specific specs in `utils/custom_tests/`. After the tests, whatever their outcome (`if: always()`), `check_patch_impact.yml` (`utils/check_patch_impact.ts`) compares the old and new Playwright tags through the GitHub API, classifies each patched symbol as signature changed / body changed / removed / added / unchanged, and writes `report.json`, a step summary and an affected-diff artifact. A test failure opens a "Release Failed" issue (with that report) and a draft fix PR and skips publishing.
-4. On success the workflow runs `npm run patch` (applies `patchright_driver_patch.ts`), Playwright's `generate_channels.js` and `npm run build`; `patchright_rebranding.ts` then renames the packages, and `patchright-core` and `patchright` are published to npm with provenance. A GitHub release named after the Playwright tag is then created (e.g. **v1.64.1**, October 2026). A manual dispatch can instead pass a `patchright_release` version: `patchright_rebranding.ts` then writes that version into both npm packages (`patchright-nodejs` `patchright_rebranding.ts:159-160`, `:190-191`), and the GitHub-release step is skipped when the Playwright version has not changed (`patchright_release.yml`, last step). This is how npm `1.64.3` exists without a matching tag; which `main` commit it was built from is not recorded in the repository (**Tier D**).
+3. Before anything is published, `patchright_tests.yml` applies the patches, builds, installs Chromium and Chrome, and runs `utils/detection_smoke_test.mjs` (in installed Chrome; asserts that `navigator.webdriver` is not `true`, that no `__pw*` / `__playwright*` globals exist, and that console serialization does not read `Error.stack`, in the main page, an iframe and a popup), then Playwright's own `chromium-page` and `chromium-library` test projects with the per-test `fixme` list in `utils/modify_tests.ts` and three project-specific specs in `utils/custom_tests/`. After the tests, whatever their outcome (`if: always()`), `check_patch_impact.yml` (`utils/check_patch_impact.ts`) compares the old and new Playwright tags through the GitHub API, classifies each patched symbol as signature changed / body changed / removed / added / unchanged, and writes `report.json`, a step summary and an affected-diff artifact. A test failure opens a "Release Failed" issue (with that report) and a draft fix PR and skips publishing.
+4. On success the release runs as three jobs since `e72a2a8` (2026-12-08). `patchright-workflow` runs `npm run patch` (applies `patchright_driver_patch.ts`), Playwright's `generate_channels.js`, `npm run build` and `patchright_rebranding.ts`, then packs both packages and records their SHA-256 sums. `publish-npm`, the only job with the npm publishing token, verifies those sums and publishes `patchright-core` and `patchright` with provenance. `create-github-release` creates a release named after the Playwright tag (e.g. **v1.66.1**, 2026-12-18). All third-party actions are pinned to commit SHAs, with weekly Dependabot updates. A manual dispatch can instead pass a `patchright_release` version, which is written into both npm packages (`patchright-nodejs` `patchright_rebranding.ts:168-170`, `:199-201`); the GitHub release is then skipped when the Playwright version has not changed (`patchright_release.yml:508`). `v1.65.2` tags `99ff404`, `v1.66.0` tags `87ec3b8` and `v1.66.1` tags `8955cbb`.
 5. Since commit `e8295b9` (2026-08-17) the driver is no longer built as per-platform zip bundles for GitHub releases (`utils/release_driver.sh` was deleted); the Python and .NET wrappers take it from the `patchright-core` npm package instead (see below).
-6. `patch_file_updater.yml` regenerates `patchright.patch` on pushes to `main` (`diff -ruN -x protocol.yml --minimal` between an unpatched and a patched Playwright clone, now in `utils/create_patch_file.sh`); since `bd714e6` (2026-10-31) the pull-request build also regenerates it and commits it to same-repository PR branches. The file's own header says it is documentation and is not used to patch.
+6. `patch_file_updater.yml` regenerates `patchright.patch` on pushes to `main` (`diff -ruN -x protocol.yml --minimal` between an unpatched and a patched Playwright clone, in `utils/create_patch_file.sh`), and the pull-request build regenerates it as well. The file's own header says it is documentation and is not used to patch.
 7. When Playwright's codebase shifts, fixes can take a few days (README).
 
-Toolchain (from `package.json`, current): ts-morph ^27, TypeScript ^6, Biome ^2.4, `yaml` ^2.7, tsx ^4.21. `package-lock.json` is committed since `e2876b7` (2026-10-25), and the workflows install with `npm ci` since `bd714e6`.
+Toolchain (from `package.json`, current): ts-morph ^28, TypeScript ^7, Biome ^2.6, Prettier ^3.10, `yaml` ^2.7, tsx ^4.21. `package-lock.json` is committed and the workflows install with `npm ci`.
 
 ### Wrapper repositories (per-language differences)
 
 | Package | Mechanism (**Tier A**) | Notable differences |
 |---|---|---|
-| Python — `patchright-python` @ `8727f3b` | `patch_python_package.py` (43,735 bytes) rewrites the `playwright-python` tree with Python `ast`: adds an `isolated_context` keyword (default `True`) to the evaluate methods and `focus_control` to the context/page/launch methods, replaces the `playwright` console script with `patchright`, and points `scripts/build_driver.py` at the `patchright-core` npm package (`patch_build_driver`, l.26) | `requires-python >= 3.11`; an hourly workflow publishes to PyPI |
-| Node.js — `patchright-nodejs` @ `a2e746c` | `client_patches/` (10 modules) and `patchright_rebranding.ts`, executed by the driver repository's workflow (the driver repository pins the submodule at `5d40f66`, and its workflows update it with `--remote`) | The npm packages `patchright-core` and `patchright` are published by the driver repository's workflow, not by this repository; `clientHelperPatch.ts:41-43` makes `addSourceUrlToScript` return the source unchanged |
-| .NET — `patchright-dotnet` @ `6d20770` (community-maintained) | `Patchright.cs`, a C# script (Roslyn) that patches `playwright-dotnet` in six categories: metadata, driver download, `sourceURL` removal, isolated context, route-injection fallback, focus control; the driver is the `patchright-core` npm package, fetched either from a direct registry URL (Playwright ≤ 1.62) or with `npm pack patchright-core@<version>` (1.63+, added in `42fcacf`, 2026-10-20) (`PatchDriverDownloader`, l.222-270) | A daily workflow builds the package and creates a GitHub release; NuGet publishing runs only when the manual `nuget_publish` input is true; the isolated-context default is an argument that defaults to `true` (l.32) |
+| Python — `patchright-python` @ `5ff6a45` | `patch_python_package.py` (15,792 bytes, rewritten in `ca8b575`, 2026-12-10; 43,735 bytes before) rewrites the `playwright-python` tree with Python `ast`: adds an `isolated_context` keyword (default `True`) to the evaluate, eval-on-selector and wait-for-function methods and `focus_control` to the context/page/launch methods (l.153-191), replaces the `playwright` console script with `patchright`, and makes `scripts/build_driver.py` download the `patchright-core` npm tarball (l.72-89) | `requires-python >= 3.11`; an hourly workflow publishes to PyPI (see below) |
+| Node.js — `patchright-nodejs` @ `ea0aa52` | `client_patches/` (9 modules) and `patchright_rebranding.ts`, executed by the driver repository's workflow (the driver repository pins the submodule at `ea0aa52`, and its workflows update it with `--remote`) | The npm packages `patchright-core` and `patchright` are published by the driver repository's workflow, not by this repository; `clientHelperPatch.ts:41-43` makes `addSourceUrlToScript` return the source unchanged |
+| .NET — `patchright-dotnet` @ `281bd1d` (community-maintained) | `Patchright.cs`, a C# script (Roslyn) that patches `playwright-dotnet`. Since `213f42f` (2026-12-15) it has two patch sets: one for Playwright .NET ≤ 1.64 and one for the rewritten 1.65+ client, which adds isolated context and focus control to the generated protocol classes, removes `sourceURL` and has no route injection (l.54-103). The driver is the `patchright-core` npm package (`PatchDriverDownloader`, l.258-311; `PatchBuildDriverScript` for 1.66+, from l.315) | A daily workflow builds the package and creates a GitHub release, capped at Playwright .NET 1.66; NuGet publishing runs only when the manual `nuget_publish` input is true; the isolated-context default is an argument that defaults to `true` (l.38) |
+
+**PyPI lag.** PyPI is at 1.64.4 while npm is at 1.66.1. The Python repository was adapted to Playwright 1.65 on 2026-12-10 (`ca8b575`) and has no later code change and no commit that names 1.66. Its hourly workflow selects the newest stable `playwright` on PyPI, then the newest `patchright-core` of the same `major.minor` line, and publishes only after the upstream Python test suites pass (`utils/release_version_check.sh`, `.github/workflows/patchright_release.yml`). Unlike the driver repository's workflow it opens no issue when they fail, and nothing in the tree says why no 1.65 or 1.66 release followed (**Tier D**). PyPI 1.64.4 was published before the changes of the 1.65 and 1.66 ports, so statements on this page about the removed route injection, the additional flags, user gestures and section 7 do not apply to it.
 
 ---
 
@@ -361,19 +367,19 @@ Only the Patchright column was read from source; the Undetected-Chromedriver and
 | File / Path | What It Does |
 |---|---|
 | `patchright_driver_patch.ts` | Orchestrator — invokes every patch and the YAML spec edits, then `project.save()` |
-| `driver_patches/framesPatch.ts` | Largest patch — Runtime.enable avoidance / isolated-context management (~52 KB) |
+| `driver_patches/framesPatch.ts` | Largest patch — Runtime.enable avoidance / isolated-context management (~55 KB) |
 | `driver_patches/crPagePatch.ts` | Script injection & page bindings; strips native `createIsolatedWorld` loop |
-| `driver_patches/crNetworkManagerPatch.ts` | Network interception; route fulfilment (`fulfill`) and CSP rewriting (`_fixCSP`) |
+| `driver_patches/crNetworkManagerPatch.ts` | Network interception, cache handling and `Set-Cookie` headers of fulfilled responses |
 | `driver_patches/crExecutionContextPatch.ts` | Adds `CRExecutionContext.findFunctions` (function-callback lookup via `Runtime.queryObjects`) |
-| `driver_patches/frameSelectorsPatch.ts` | Closed shadow-root piercing for locators |
+| `driver_patches/frameSelectorsPatch.ts` | Closed shadow-root detection for locators |
 | `driver_patches/XPathSelectorEnginePatch.ts` | XPath inside closed shadow roots |
 | `driver_patches/chromiumSwitchesPatch.ts` | Command-flag sanitization (removes/adds Chromium switches) |
 | `driver_patches/cliAliasPatch.ts` | `patchright` CLI branding/alias |
-| `driver_patches/javascriptPatch.ts` | Adds `isolatedContext?` to `JSHandle` evaluate methods; adds `ExecutionContext.findFunctions` |
-| `driver_patches/index.ts` | Barrel export listing all 34 driver patch modules |
-| `patchright.patch` | The generated diff (50,157 lines at `521ad98`; documentation only, per its header; `playwright-core` hunks appear under two source trees) |
-| `patchright-nodejs/` (submodule) | Client-side patches (browserContext, clientHelper, clock, frame, jsHandle, locator, network, page, tracing, worker) |
-| `package.json` | Build scripts + toolchain (ts-morph 27, TS 6, Biome 2.4) |
+| `driver_patches/javascriptPatch.ts` | Adds `isolatedContext?` and `userGesture?` to `JSHandle` evaluate methods; adds `ExecutionContext.findFunctions` |
+| `driver_patches/index.ts` | Barrel export listing all 36 driver patch modules |
+| `patchright.patch` | The generated diff (54,336 lines at `8955cbb`; documentation only, per its header; `playwright-core` hunks appear under two source trees) |
+| `patchright-nodejs/` (submodule) | Client-side patches (browserContext, clientHelper, elementHandle, frame, jsHandle, locator, network, page, worker) |
+| `package.json` | Build scripts + toolchain (ts-morph 28, TS 7, Biome 2.6) |
 | `.github/workflows/patchright_release.yml` | Hourly release check, test gate, npm publish, GitHub release |
 | `.github/workflows/check_patch_impact.yml` | Compares patched symbols between two Playwright tags (`utils/check_patch_impact.ts`) |
 | `utils/detection_smoke_test.mjs` | CI check for `navigator.webdriver`, `__pw*` globals and console-serialization `Error.stack` reads |
@@ -383,8 +389,8 @@ Only the Patchright column was read from source; the Undetected-Chromedriver and
 ## Related Projects
 
 - [patchright-python](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright-python) — Python package (PyPI 1.64.4, 2026-11-02)
-- [patchright-nodejs](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright-nodejs) — Node.js package (npm 1.64.3, 2026-11-02) and the client-patch submodule
-- [patchright-dotnet](https://github.com/DevEnterpriseSoftware/patchright-dotnet) — community .NET port (last commit 2026-11-17)
+- [patchright-nodejs](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright-nodejs) — Node.js package (npm 1.66.1, 2026-12-18) and the client-patch submodule
+- [patchright-dotnet](https://github.com/DevEnterpriseSoftware/patchright-dotnet) — community .NET port (last commit 2026-12-16)
 - [CDP-Patches](https://github.com/Kaliiiiiiiiii-Vinyzu/CDP-Patches) — native OS-level input; the Patchright README lists it for Brotector. The CDP-Patches repository (v1.1, last commit 2025-09-28, GPL licence badge) carries a deprecation caution in its README: the Chromium input leak it worked around is reported fixed upstream (expected in Chrome stable 142+), and the README says there is no reason to use the package except for `<select>` elements (**Tier B**)
 - [Camoufox](https://github.com/daijro/camoufox) — Firefox-based browser with fingerprint spoofing; a separate stack, since Patchright supports Chromium only
 - [Botright](https://github.com/Kaliiiiiiiiii-Vinyzu/Botright) — same author; additional fingerprint spoofing (not read from source here)
@@ -393,11 +399,11 @@ Only the Patchright column was read from source; the Undetected-Chromedriver and
 
 ## Summary
 
-Patchright is a **CDP-tell-removal layer** for Playwright. It rewrites the Playwright driver source (34 driver-side patch modules + 10 client patch modules + protocol edits; TypeScript, Apache-2.0) so the browser stops advertising the signals the README names: `Runtime.enable`, the Console API, the `--enable-automation` flag, and init-script/binding artifacts. It also adds closed shadow-root/XPath access and a `patchright` command name.
+Patchright is a **CDP-tell-removal layer** for Playwright. It rewrites the Playwright driver source (36 driver-side patch modules + 9 client patch modules + protocol edits; TypeScript, Apache-2.0) so the browser stops advertising the signals the README names: `Runtime.enable`, the Console API, the `--enable-automation` flag, and init-script/binding artifacts. It also adds closed shadow-root/XPath access and a `patchright` command name.
 
-What it does not implement: fingerprint spoofing, TLS impersonation, or an input motion model. It ships no canvas/WebGL/audio spoofing and no fingerprint rotation (no module in `driver_patches/` touches them); the README states that route-based init injection can be detected by timing attacks (rated low risk by the maintainers; section 3 describes what the current source does); and Console output is unavailable by design. The README pairs it with CDP-Patches for Brotector.
+What it does not implement: fingerprint spoofing, TLS impersonation, or an input motion model. It ships no canvas/WebGL/audio spoofing and no fingerprint rotation (no module in `driver_patches/` touches them); and Console output is unavailable by design. The README pairs it with CDP-Patches for Brotector.
 
-As of 2026-11-20 (verified against `521ad98`): GitHub release v1.64.1 tracking Playwright 1.64.1 (2026-10-15; `v1.64.0` and `v1.64.1` tag the same commit, `2d2b887`), npm 1.64.3 and PyPI 1.64.4 (both 2026-11-02, without matching tags), repo last pushed 2026-11-13, 40 contributors, 10 open issues, 5,221 stars, and a per-release test run against the Playwright suite before publishing. Since the 2026-10-13 read of `ba8bd9b`, `main` gained ten commits: four code commits, two regenerated `patchright.patch` commits, one `package-lock.json` commit and three README sponsor edits. `79fc6fc` (2026-10-14, the Playwright 1.64.0 port, in `v1.64.0`) adapts the patches to Playwright's new selector-target API, keeps upstream's `localFrames` collection, registers init scripts with `runImmediately` after the binding wrappers (section 3), has the CDP page call upstream's `updateRequestInterception()` instead of unconditionally enabling request interception (`crPagePatch.ts:42-49`), moves the WebAuthn patch from `server/credentials.ts` to `injected/webAuthn.ts`, and makes the service-worker blocking script override `ServiceWorkerContainer.prototype.register`. After the `v1.64.1` tag, `929d804` (2026-10-24) keeps the `MediaRouter` feature enabled (section 4); `bd714e6` (2026-10-31, "Various Effiency/Speed Improvements") drops Patchright's own `evalOnSelectorAll` fallback and `queryCount` override in `framesPatch.ts`, skips the extra `DOM.describeNode` for a closed shadow root whose children are already loaded (`frameSelectorsPatch.ts:411`), and moves the CI installs to `npm ci`; `f14e043` (2026-11-02) treats a request that Chromium restarts after it was continued without a route (for example behind an authenticated proxy) like an already-continued request (`crNetworkManagerPatch.ts:154-166`). `86be858` (2026-10-01), unreleased at the previous verification, shipped in `v1.64.0`. Whether npm 1.64.3 and PyPI 1.64.4 contain the three later commits is not recorded in the repository (**Tier D**). None of this changes the Runtime, Console, init-script or shadow-root claims above; the `--disable-features` statement was corrected (section 4).
+As of 2026-12-27 (verified against `8955cbb`): GitHub release and npm 1.66.1 tracking Playwright 1.66.1 (2026-12-18), PyPI 1.64.4 (2026-11-02), repo last pushed 2026-12-22, 41 contributors, 4 open issues, 5,548 stars, and a per-release test run against the Playwright suite before publishing. Since the 2026-11-20 read of `521ad98`, `main` gained 13 commits and three releases (`v1.65.2` 2026-12-09, `v1.66.0` 2026-12-11, `v1.66.1` 2026-12-18). Three of the commits change the driver patches: `8b42937` (Playwright 1.65) removes the route-injection and CSP-rewriting code (section 3), extends the flag list and re-enables third-party storage partitioning (section 4), restricts user gestures (section 1) and adds the changes in section 7; `aabca2b` (2026-12-10) reworks binding wrappers and stops reporting the service workers of Chromium's own component extensions (`crBrowserPatch.ts:14-52`); `3ebd4aa` ports the patches to Playwright 1.66. The remaining ten are CI, dependency and generated-file commits. The `Runtime.enable` and Console statements above are unchanged.
 
 **Evidence:** Tier A for the driver patch mechanics above; Tier B for the anti-bot service list; no independent detection measurements (see [METHODOLOGY.md](METHODOLOGY.md)).
 

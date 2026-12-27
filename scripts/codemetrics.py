@@ -38,7 +38,8 @@ warnings.filterwarnings("ignore", category=SyntaxWarning)
 SRC = Path(os.environ.get("METRICS_SRC", "/src"))
 
 TOOLS = {
-    "Camoufox": ["camoufox"],
+    # The launchers moved from daijro/camoufox to CamouBrowser/camoucore on 2026-11-28.
+    "Camoufox": ["camoufox", "camoucore"],
     "Patchright": ["patchright", "patchright-python"],
     "SeleniumBase": ["SeleniumBase"],
     "Botasaurus": ["botasaurus", "botasaurus-driver"],

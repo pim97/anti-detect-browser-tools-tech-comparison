@@ -229,7 +229,7 @@ footer a{color:var(--signal)}
 <div class="wrap">
 
 <header class="masthead">
-  <div class="eyebrow">Source-verified · 2026-11-20</div>
+  <div class="eyebrow">Source-verified · 2026-12-27</div>
   <h1>Ten anti-detect tools, and <em>how well each claim is actually known</em>.</h1>
   <p class="prose lede" style="margin-top:14px">
     Read from source in an isolated container. No benchmarks were run, so no claim about
@@ -238,7 +238,7 @@ footer a{color:var(--signal)}
   </p>
   <div class="meta-strip">
     <span><b>10</b> tools</span>
-    <span><b>22</b> repositories read</span>
+    <span><b>23</b> repositories read</span>
     <span><b>0</b> benchmarks run</span>
     <span><b>Every</b> claim tiered</span>
   </div>
@@ -361,7 +361,7 @@ footer a{color:var(--signal)}
 </div>
 
 <script>
-/* ── Data. Every value verified 2026-11-20 against the commits in STATUS.md. ── */
+/* ── Data. Every value verified 2026-12-27 against the commits in STATUS.md. ── */
 const TOOLS = ["Camoufox","Patchright","SeleniumBase","Botasaurus","XDriver","CloakBrowser","Scrapling","Obscura","Clearcote","invisible_playwright"];
 
 /* v = displayed text, t = evidence tier, n = qualifying note */
@@ -369,18 +369,18 @@ const c = (v,t,n) => ({v,t,n});
 const ROWS = [
   {k:"Browser engine", cells:[
     c("Firefox 159.0 fork","A"), c("stock Chromium","A"), c("stock Chromium","A"),
-    c("stock Chromium","A"), c("stock Chromium","A"), c("Chromium 156 fork","B","every platform; one build for free and paid keys"),
-    c("delegates","A","uses Patchright"), c("own Rust engine","A"), c("Chromium 151 fork","A","ungoogled; open build; macOS arm64 on 150"), c("Firefox 159.0","A","patch series")]},
+    c("stock Chromium","A"), c("stock Chromium","A"), c("Chromium 159 fork","B","every platform; one build for free and paid keys"),
+    c("delegates","A","uses Patchright"), c("own Rust engine","A"), c("Chromium 158 fork","A","ungoogled; open build; Linux arm64 on 151, macOS arm64 on 150"), c("Firefox 159.0","A","patch series")]},
   {k:"Modification method", cells:[
-    c("C++ source patches","A","65 in browser/patches/, 2 playwright/"),
-    c("AST rewrite of driver","A","ts-morph, 275 lines"),
+    c("C++ source patches","A","89 in browser/patches/, 2 playwright/"),
+    c("AST rewrite of driver","A","ts-morph, 281 lines"),
     c("ChromeDriver rewrite + CDP driver","A"),
     c("raw CDP over WebSocket","A","54 generated CDP modules"),
     c("prebuilt bundle swap","A","playwright-core 1.49.0"),
     c("C++ source patches","B","87, every platform"),
     c("dependency on Patchright","A","+ curl_cffi"),
     c("JS shims + native ops","A"),
-    c("C++ source patches","A","62, in patches/series"), c("C++ patch series","A","79 feature folders against Firefox 159.0")]},
+    c("C++ source patches","A","63, in patches/series"), c("C++ patch series","A","89 feature folders against Firefox 159.0")]},
   {k:"navigator.webdriver", cells:[
     c("C++ patch","A"), c("driver patch","A"), c("driver patch","A"), c("CDP","A"),
     c("prebuilt bundle","A"), c("C++ patch","B","closed binary"),
@@ -399,10 +399,10 @@ const ROWS = [
   {k:"TLS / JA3 impersonation", cells:[
     c("none","A","real Firefox TLS"), c("none","A","real Chrome TLS"), c("none","A"),
     c("none","A"), c("none","A"), c("none","A","real Chrome TLS"),
-    c("yes","A","curl_cffi>=0.16.3, HTTP tier only"),
+    c("yes","A","curl_cffi>=0.17.1, HTTP tier only"),
     c("optional","A","wreq, build-gated; -stealth archives"), c("stock by default","A","one TLS patch (210), see page"), c("none","A","real Firefox TLS")]},
   {k:"Input simulation", cells:[
-    c("humanize option","A","main: myuri in the launcher; beta.42: recorded-movement replay"), c("none","A","pairs with CDP-Patches; its README: leak fixed upstream (B)"),
+    c("humanize option","A","myuri in the launcher process, off by default"), c("none","A","pairs with CDP-Patches; its README: leak fixed upstream (B)"),
     c("no motion model","A","PyAutoGUI eased move + click; CDP click, random pauses"),
     c("Bézier trajectories","A","Gaussian distortion + easing"),
     c("none","A","matches are vendor assets"),
@@ -413,7 +413,7 @@ const ROWS = [
   {k:"Real layout & rendering", cells:[
     c("Gecko","A"), c("Blink","A"), c("Blink","A"), c("Blink","A"), c("Blink","A"),
     c("Blink","A"), c("Blink","A","browser tier"),
-    c("own engine","A","74,722 lines; render builds only"), c("Blink","A"), c("Gecko","A")]},
+    c("own engine","A","77,004 lines; render builds only"), c("Blink","A"), c("Gecko","A")]},
   {k:"HTML parser included", cells:[
     c("no","A"), c("no","A"), c("no","A"), c("no","A"), c("no","A"), c("no","A"),
     c("yes","A"), c("yes","A","html5ever"), c("no","A"), c("no","A")]},
@@ -421,7 +421,7 @@ const ROWS = [
     c("no","A"), c("no","A"), c("no","A"), c("yes","A"), c("no","A"), c("no","A"),
     c("yes","A"), c("no","A"), c("no","A"), c("no","A")]},
   {k:"CAPTCHA handling", cells:[
-    c("no","A"), c("no","A"), c("click-solving","A","several vendors"),
+    c("no","A"), c("no","A"), c("click-solving","A","several vendors; tried automatically on titles with an ellipsis"),
     c("Cloudflare challenge","A"), c("no","A"), c("no","A"),
     c("solve_cloudflare","A","Turnstile/Interstitial"), c("no","A"), c("no","A"), c("no","A")]},
   {k:"Engine source published", cells:[
@@ -429,25 +429,25 @@ const ROWS = [
     c("n/a","A","patches stock ChromeDriver"), c("n/a","A","drives stock Chromium"),
     c("no","A","prebuilt bundle"), c("no","A","proprietary binary"),
     c("n/a","A","delegates"), c("yes","A","repo is the engine"),
-    c("yes","A","open build; licensed builds have private patches"), c("yes","A","per-feature patch series; series-to-binary link is B")]},
+    c("yes","A","open build; licensed builds have private patches"), c("yes, except one directory","A","per-feature patch series; gfx/idwr is closed; series-to-binary link is B")]},
   {k:"Anti-bot service claims", cells:[
     c("none","D","documents a limitation instead"),
     c("Cloudflare, Kasada, Akamai, DataDome","B","no methodology published"),
-    c("one Cloudflare challenge","B","runnable example script"),
+    c("Cloudflare challenge page and Turnstile","B","runnable example scripts"),
     c("Cloudflare WAF, Turnstile, DataDome","B","vendor demo targets"),
     c("CF, Turnstile, DataDome, Kasada","B","dated Sept 2025, unretested"),
     c("Turnstile, FingerprintJS, reCAPTCHA 0.9","B","current build; README: free key gets the same build"),
     c("Cloudflare Turnstile; agent CAPTCHA via MCP","B","lists a paid API for 4 others"),
-    c("none","D","docs list challenges it does not handle (B)"), c("none","D","publishes auditor results only"), c("none","D","publishes detector-suite results instead")]},
+    c("none","D","docs list challenges it does not handle (B)"), c("none","D","publishes auditor results only"), c("none","D","README shows a \"5/5 detection suites passed\" image")]},
   {k:"Startup network traffic", cells:[
-    c("none found","A"), c("none found","A"), c("none found","A"),
+    c("none from the browser","A","launcher posts anti-bot outcome counts every 10 min and at close; on by default, telemetry=False turns it off"), c("none found","A"), c("none found","A"),
     c("none found","A"), c("none found","A"), c("none in source","A","licence check every launch (24 h cache) + update checks; binary licence calls per README (B)"),
     c("none found","A"), c("none found","A"), c("none found","A","browser: none; SDK GeoIP IP-echo lookup on by default (geoip:false); licence + persona calls with a key"),
     c("GET to GitHub on every launch","A","mandatory since firefox-64; no opt-out; described in wrapper README")]},
   {k:"License", cells:[
     c("MPL-2.0 / MIT","A","browser / wrapper"), c("Apache-2.0","A"), c("MIT","A"),
     c("MIT","A"), c("Apache-2.0","A"), c("MIT + proprietary","A","wrapper / binary"),
-    c("BSD-3-Clause","A"), c("Apache-2.0","A"), c("BSD-3-Clause","A","open build; licensed builds key-gated (B)"), c("MIT AND Apache-2.0 / MPL-2.0","A","wrapper and core / engine; core also ships MPL-2.0 branding")]},
+    c("BSD-3-Clause","A"), c("Apache-2.0","A"), c("BSD-3-Clause","A","open build; licensed builds key-gated (B)"), c("PolyForm Noncommercial AND Apache-2.0 / MPL-2.0","A","wrapper and core (MIT until 2026-12-10) / engine; core also ships MPL-2.0 branding")]},
 ];
 
 /* Requirement filters → indices of tools whose source implements it */
@@ -462,55 +462,55 @@ const FILTERS = [
   {id:"open",  label:"Rebuildable engine source",     tools:[0,7,8]},
   {id:"nodenet",label:"Node / .NET client",           tools:[1,5,8]},
   {id:"firefox",label:"Firefox engine",           tools:[0,9]},
-  {id:"notele", label:"No startup telemetry",      tools:[0,1,2,3,4,5,6,7,8]},
+  {id:"notele", label:"No default telemetry",      tools:[1,2,3,4,5,6,7,8]},
 ];
 
 const FINDINGS = [
   {sev:"crit", title:"CloakBrowser disables the Chromium sandbox by default, and the Playwright sandbox switch cannot restore it",
    body:"<code>--no-sandbox</code> is part of the default launch arguments in all three wrappers and in <code>cloakserve</code>. Playwright itself adds the flag unless <code>chromiumSandbox</code> is true, but the wrapper adds it as well, so that switch has no effect under the defaults. The argument merge can add and override flags but cannot remove them; the only opt-out is <code>stealth_args=False</code>, which also drops the wrapper's fingerprint seed and platform flags (the README shows re-adding them by hand). The README does not mention the flag; the CHANGELOG does.",
    why:"The sandbox is what contains a compromised renderer. CloakBrowser is also the only tool of the ten with a closed engine binary — so by default it is unauditable native code, with no OS sandbox, processing hostile input.",
-   src:"cloakbrowser/config.py:139-161 · browser.py:1548-1569 · README.md:780-783 · Tier A"},
+   src:"cloakbrowser/config.py:140-162 · browser.py:1502-1523 · README.md:785-788 · Tier A"},
   {sev:"warn", title:"XDriver ships a frozen bundle with no drift detection",
-   body:"295 lines of first-party Python and zero tests. The stealth is a prebuilt <code>playwright-core</code> 1.49.0 fork not built from any published source. Nothing detects that upstream has moved on — current Playwright is 1.65.x.",
+   body:"295 lines of first-party Python and zero tests. The stealth is a prebuilt <code>playwright-core</code> 1.49.0 fork not built from any published source. Nothing detects that upstream has moved on — current Playwright is 1.66.x.",
    why:"A silently stale stealth patch is worse than a loudly broken one, because you deploy it believing it works. Its README also claims the broadest anti-bot coverage of any tool here, dated September 2025.",
    src:"x_driver/ · last commit 2025-09-10 · Tier A"},
   {sev:"warn", title:"SeleniumBase is large and effectively untyped",
-   body:"102,829 production lines. <code>base_case.py</code> is 17,724 lines and 579 methods in one class. 3.4% of 3,951 functions carry any type annotation; 510 broad <code>except</code> handlers; 547 sleep calls.",
-   why:"Forking or patching it is expensive and a type checker cannot help you. Of its 42 <code>shell=True</code> calls, 12 are in <code>core/</code> launch helpers (driver <code>--version</code> probes and driver installs); the rest are in CLI, grid and example code. They interpolate local paths and version strings, not page content.",
+   body:"103,037 production lines. <code>base_case.py</code> is 17,797 lines and 580 methods in one class. 3.6% of 3,956 functions carry any type annotation; 519 broad <code>except</code> handlers; 569 sleep calls.",
+   why:"Forking or patching it is expensive and a type checker cannot help you. Of its 32 <code>shell=True</code> calls, 12 are in <code>core/</code> launch helpers (driver <code>--version</code> probes and driver installs); the rest are in CLI and example code. They interpolate local paths and version strings, not page content.",
    src:"seleniumbase/fixtures/base_case.py · core/browser_launcher.py · Tier A"},
   {sev:"warn", title:"Obscura's panic containment is partial",
-   body:"103 matching lines of non-test <code>.unwrap()</code> and 1 <code>panic!</code> across 202,550 production lines (inline test modules stripped; the earlier 2,326 figure included test code). Release builds use <code>panic = \"unwind\"</code> and each CDP connection runs on its own OS thread, with <code>catch_unwind</code> at the JS-op, URL-op, module-evaluation and resource-load boundaries.",
+   body:"148 matching lines of non-test <code>.unwrap()</code> (39 in the new opt-in WebGL helper crate) and 1 <code>panic!</code> across 230,420 production lines (inline test modules stripped; the earlier 2,326 figure included test code). Release builds use <code>panic = \"unwind\"</code> and each CDP connection runs on its own OS thread, with <code>catch_unwind</code> at the JS-op, URL-op, module-evaluation and resource-load boundaries.",
    why:"In a one-shot CLI a panic is an exit code. In <code>obscura serve</code>, containment is per connection thread; stack overflows, allocation failures and V8 fatal errors abort the whole process. Load-test it before running it as a long-lived service; <code>--workers N</code> adds process isolation, since v0.2.4 the balancer restarts a worker that exits (sessions on it are lost), and since v0.2.5 workers can be recycled gracefully.",
-   src:"Cargo.toml:66-67 · crates/obscura-cdp/src/server.rs:876 · crates/obscura-js/src/ops.rs:2590 · Tier A"},
+   src:"Cargo.toml:67-68 · crates/obscura-cdp/src/server.rs:895 · crates/obscura-js/src/ops.rs:2938 · Tier A"},
   {sev:"warn", title:"Botasaurus swallows errors; its driver has no tests",
    body:"38 bare <code>except:</code> clauses across the two repos — the only tools here with double-digit counts. <code>botasaurus-driver</code>, which implements the actual stealth, has zero test files across 50,169 lines.",
    why:"A bare except catches KeyboardInterrupt and SystemExit too, so it hides causes and can make a process hard to interrupt. PyPI (4.0.101) is also ahead of the published source (4.0.92) — reviewing the repo does not tell you what pip installs.",
    src:"botasaurus-driver/ · Tier A"},
   {sev:"crit", title:"invisible_playwright's browser contacts GitHub on every launch, with no opt-out",
    body:"The patched Firefox makes one GET to a GitHub release asset on every launch; GitHub's download count is the counter. Since engine firefox-64 the URL is a constant and no pref is read, so it cannot be disabled or redirected. It carries no identifier, payload or cookies (<code>credentials:\"omit\"</code>). When the package drives the browser, the engine holds the request until the core names the session proxy and then sends it through that proxy (read in source, not run).",
-   why:"It is now described in the wrapper README (a \"Launch counter\" section), which still says the package refuses the two old prefs; no code does, and the engine ignores them. The opt-out documented earlier, <code>extra_prefs={\"invisible_firefox.usage_ping.enabled\": False}</code>, no longer has any effect.",
-   src:"platform/launch-counter/…/StealthLaunchCounter.sys.mjs:11-16 · EarlyProxyHold.js:31-50 · engine tag firefox-67 · Tier A"},
+   why:"The wrapper README describes it (a \"Launch counter\" section) and says it is not optional. The opt-out documented earlier, <code>extra_prefs={\"invisible_firefox.usage_ping.enabled\": False}</code>, no longer has any effect.",
+   src:"platform/launch-counter/…/StealthLaunchCounter.sys.mjs:14-19 · EarlyProxyHold.js:31-50 · engine main @ 271699f · Tier A"},
   {sev:"good", title:"Patchright engineers a fragile approach correctly",
-   body:"Rewriting another project's source with an AST tool is inherently brittle. Patchright uses ts-morph's throwing accessors throughout — 229 <code>…OrThrow(</code> calls across <code>driver_patches/</code>, 31 in <code>crPagePatch.ts</code> — so if Playwright moves a symbol the build breaks at patch time rather than emitting a silently unpatched driver.",
+   body:"Rewriting another project's source with an AST tool is inherently brittle. Patchright uses ts-morph's throwing accessors throughout — 249 <code>…OrThrow(</code> calls across <code>driver_patches/</code>, 29 in <code>crPagePatch.ts</code> — so if Playwright moves a symbol the build breaks at patch time rather than emitting a silently unpatched driver.",
    why:"A CI job diffs two Playwright versions and writes an impact report, and the release workflow runs Playwright's own chromium test suites against the patched driver; a failed run opens an issue and a draft PR. This is the pattern XDriver lacks entirely.",
    src:"driver_patches/ · .github/workflows/check_patch_impact.yml · patchright_release.yml · Tier A"},
   {sev:"good", title:"Scrapling pairs high typing coverage with a low smell count",
-   body:"86.8% of functions annotated, 59.5% documented, zero bare excepts, 12 broad excepts across 16,661 lines, 104 test files, and the only pre-commit configuration of the ten.",
-   why:"Its README routes Akamai, DataDome, Kasada and Incapsula to a third-party paid token API rather than claiming them, which matches what is in the source; since 0.5 it also says AI agents driving its MCP server can bypass any CAPTCHA, a claim with no published measurement.",
+   body:"87.0% of functions annotated, 58.4% documented, zero bare excepts, 12 broad excepts across 13,259 lines, 112 test files, and the only pre-commit configuration of the ten.",
+   why:"Neither its README nor its source names Akamai, DataDome, Kasada or Incapsula (a sponsor entry for a paid token API covering them was removed on 2026-12-08); since 0.5 the README says AI agents driving its MCP server can bypass any CAPTCHA, a claim with no published measurement.",
    src:"scrapling/ · Tier A"},
 ];
 
 const METRICS = [
   {title:"Type annotation coverage", cap:"Share of non-test Python functions with any parameter or return annotation. Higher means a type checker can help you.",
-   unit:"%", data:[["CloakBrowser",96.1],["invisible_core",94.2],["Scrapling",86.8],["invisible_pw",85.1],["bota-driver",81.2],["Camoufox",77.1],["Obscura (py)",25.0],["Clearcote",18.9],["Botasaurus",14.0],["XDriver",8.3],["SeleniumBase",3.4]],
+   unit:"%", data:[["CloakBrowser",96.1],["camoucore",93.0],["invisible_pw",88.5],["invisible_core",87.4],["Scrapling",87.0],["bota-driver",81.2],["Camoufox",48.1],["Obscura (py)",26.8],["Clearcote",17.7],["Botasaurus",14.0],["XDriver",8.3],["SeleniumBase",3.6]],
    flagBelow:10},
   {title:"Broad exception handlers per 1k lines", cap:"except Exception / except BaseException in production code. Higher means failures surface as behaviour changes rather than tracebacks.",
-   unit:"", data:[["SeleniumBase",5.0],["invisible_pw",4.2],["Clearcote",2.6],["invisible_core",1.8],["patchright-py",1.8],["CloakBrowser",0.8],["Scrapling",0.7],["Camoufox",0.3],["Botasaurus",0.2],["bota-driver",0.1],["Obscura",0.0]],
+   unit:"", data:[["SeleniumBase",5.0],["invisible_pw",2.7],["Clearcote",2.5],["patchright-py",1.8],["invisible_core",1.4],["Scrapling",0.9],["CloakBrowser",0.7],["camoucore",0.5],["Botasaurus",0.2],["bota-driver",0.1],["Camoufox",0.0],["Obscura",0.0]],
    flagAbove:5},
   {title:"Production lines of code", cap:"First-party source, excluding tests, vendored trees and generated bundles. Size is not quality — it is the cost of reading and forking.",
-   unit:"", data:[["Obscura",202550],["SeleniumBase",102829],["Clearcote",102810],["Camoufox",56519],["bota-driver",50169],["invisible_core",46831],["CloakBrowser",33318],["Botasaurus",31493],["invisible_pw",19387],["Scrapling",16661],["Patchright",7606],["XDriver",295]]},
+   unit:"", data:[["Obscura",230420],["Clearcote",112318],["SeleniumBase",103037],["invisible_core",76810],["camoucore",67982],["invisible_pw",50856],["bota-driver",50169],["CloakBrowser",33411],["Botasaurus",31493],["Camoufox",27575],["Scrapling",13259],["Patchright",6983],["XDriver",295]]},
   {title:"Test files", cap:"Count of test files in the repository. Presence is not coverage, but zero is unambiguous.",
-   unit:"", data:[["invisible_pw",426],["Clearcote",389],["Camoufox",306],["invisible_core",209],["Obscura",123],["SeleniumBase",116],["Scrapling",104],["CloakBrowser",100],["Botasaurus",22],["Patchright",2],["bota-driver",0],["XDriver",0]],
+   unit:"", data:[["invisible_pw",1320],["invisible_core",464],["Clearcote",451],["camoucore",289],["Camoufox",251],["Obscura",160],["SeleniumBase",116],["Scrapling",112],["CloakBrowser",100],["Botasaurus",22],["Patchright",2],["bota-driver",0],["XDriver",0]],
    flagZero:true},
 ];
 
@@ -600,7 +600,7 @@ const L = {
   ],
   nodes:[
     {id:"ff",   x:30, y:40, w:104,h:26,t:"Firefox 159"},
-    {id:"bf",   x:30, y:76, w:104,h:26,t:"fpgen",s:"fingerprints"},
+    {id:"bf",   x:30, y:76, w:104,h:26,t:"BrowserForge",s:"fingerprints"},
     {id:"cam",  x:158,y:58, w:92, h:26,t:"Camoufox",tool:1},
     {id:"fap",  x:30, y:112,w:104,h:26,t:"fap series",s:"Firefox 159"},
     {id:"ipw",  x:158,y:112,w:96, h:26,t:"invisible_pw",s:"PW client fork",tool:1},

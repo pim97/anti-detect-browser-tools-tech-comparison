@@ -5,10 +5,10 @@
 > **Language:** Python (~99%, per `AGENTS.md:15`)
 > **Type:** Selenium wrapper with UC Mode + CDP Mode (undetected Chromium automation)
 > **Approach:** ChromeDriver binary patching + disconnect/reconnect + CDP-native driver (based on NoDriver) + optional PyAutoGUI CAPTCHA solving
-> **What is verified:** `seleniumbase/undetected/` ships `patcher.py`, `cdp.py` and a full `cdp_driver/` package; 202 Python files with `cdp` in their path across the tree, 186 of them under `examples/cdp_mode/`; an in-tree MCP server (`mcp_servers/server.py`) wraps Pure CDP Mode (**Tier A**)
-> **Anti-bot service claims:** the README demonstrates a Cloudflare challenge page via a runnable example script (`examples/cdp_mode/raw_gitlab.py`, `README.md:141`) rather than publishing a coverage grid (**Tier B**)
-> **Maintenance:** **4.58.2** (2026-11-19); nine releases since 4.56.1 (2026-10-12): 4.56.2 (2026-10-16), 4.56.3 (2026-10-21), 4.56.4 (2026-10-25), 4.56.5 (2026-10-29), 4.57.0 (2026-11-03), 4.57.1 (2026-11-04), 4.58.0 (2026-11-14), 4.58.1 (2026-11-16), 4.58.2 (2026-11-19). 13.3k stars, 1,612 forks, 33 contributors, 14 open issues, last push 2026-11-19. MIT.
-> **Verified:** 2026-11-20 against `seleniumbase/SeleniumBase` @ `11f3610` (the v4.58.2 tag).
+> **What is verified:** `seleniumbase/undetected/` ships `patcher.py`, `cdp.py` and a full `cdp_driver/` package; 216 Python files with `cdp` in their path across the tree, 200 of them under `examples/cdp_mode/`; an in-tree MCP server (`mcp_servers/server.py`) wraps Pure CDP Mode (**Tier A**)
+> **Anti-bot service claims:** the README demonstrates a Cloudflare challenge page via a runnable example script (`examples/cdp_mode/raw_gitlab.py`, `README.md:144`) and a Turnstile on a login page (`raw_cdp_planetmc.py`, `README.md:70`) rather than publishing a coverage grid (**Tier B**)
+> **Maintenance:** **4.60.5** (2026-12-24); 11 releases since 4.58.2 (2026-11-19): 4.58.3 (2026-11-21), 4.58.4 (2026-11-24), 4.59.0 and 4.59.1 (2026-11-25), 4.59.2 (2026-11-29), 4.60.0 and 4.60.1 (2026-12-07), 4.60.2 (2026-12-11), 4.60.3 (2026-12-16), 4.60.4 (2026-12-19), 4.60.5 (2026-12-24). 13.4k stars, 1,616 forks, 33 contributors, 12 open issues, last push 2026-12-24. MIT.
+> **Verified:** 2026-12-27 against `seleniumbase/SeleniumBase` @ `3b7e6dd` (the v4.60.5 tag; 152 commits after the 2026-11-20 read of `11f3610`).
 
 ---
 
@@ -16,36 +16,42 @@
 
 SeleniumBase is a comprehensive Python framework built on Selenium 4.x that combines browser automation, E2E testing, web crawling/scraping, and anti-bot bypass. It provides two automation transports: **UC Mode** (Undetected-Chromedriver Mode) and **CDP Mode** (a CDP-native driver derived from NoDriver), the latter being the project's documented path for stealth work.
 
-The project's own positioning keeps moving within the 4.5x line. At `f9955d0` (4.54.13) the README subtitle read "Stealthy Chromium Automation and E2E Testing." and recommended CDP Mode "for maximum stealth"; the 4.55.0 rewrite replaced it with "One framework for browser automation, web scraping, and testing." The November 2026 README rewrite (4.57.x–4.58.x) puts stealth back in the headline: at `11f3610` it reads **"The Complete Browser Automation Toolkit: Web Crawling / Testing / Scraping / Stealth"** (`README.md:11`; the `og:title` still adds "Includes stealth options!", `README.md:5`), the intro calls SeleniumBase a toolkit "Built for testing websites, bypassing CAPTCHAs, scraping data, and completing tasks" (`README.md:50`), and CDP Mode "bypasses bot-detection with Chromium-based browsers" (`README.md:69`, **Tier B**). The earlier sentence that UC Mode and CDP Mode make automation "undetectable to anti-bot services" is no longer in the README. The "maximum stealth" recommendation for CDP Mode remains in the agent playbook `SKILLS.md` (line 140), which also describes UC Mode alone as the older path. UC Mode is still present and is the on-ramp that launches and patches the browser; under `SB(uc=True)`, `sb.open(url)` now calls `activate_cdp_mode(url)` instead of navigating through chromedriver (`fixtures/base_case.py:235-247`, **Tier A**). The newer **Stealthy Playwright Mode** attaches Playwright to the same CDP-driven browser.
+The README headline at `3b7e6dd` reads **"All-in-one Browser Automation Framework: Web Crawling / Testing / Scraping / Stealth"** (`README.md:13`). The intro calls SeleniumBase "a complete framework for browser automation and testing" that "Includes stealth options" (`README.md:60`), and describes CDP Mode as "the successor to plain UC Mode" that "can bypass bot-detection, handle CAPTCHAs" (`README.md:62`, **Tier B**). The agent playbook `SKILLS.md` recommends CDP Mode "for maximum stealth" (line 139) and describes UC Mode alone as the older path. UC Mode is still present and is the on-ramp that launches and patches the browser; under `SB(uc=True)`, `sb.open(url)` calls `activate_cdp_mode(url)` instead of navigating through chromedriver (`fixtures/base_case.py:235-247`, **Tier A**). The newer **Stealthy Playwright Mode** attaches Playwright to the same CDP-driven browser.
 
-Since 4.53.0 the tree also ships an **MCP server** (`mcp_servers/server.py`, 2,056 lines; console script `seleniumbase-mcp`, installed with the `[mcp]` extra) that exposes Pure CDP Mode (`sb_cdp.Chrome`) as 24 MCP tools, including `solve_captcha`. It holds one global browser session, and `start_browser(headless=None)` resolves to headless on Linux and headed on Windows and macOS (`server.py:210-217`); its README notes that headless mode may be less stealthy (**Tier A**).
+Since 4.53.0 the tree also ships an **MCP server** (`mcp_servers/server.py`, 2,056 lines; console script `seleniumbase-mcp`, installed with the `[mcp]` extra) that exposes Pure CDP Mode (`sb_cdp.Chrome`) as 24 MCP tools, including `solve_captcha`. It holds one global browser session, and `start_browser(headless=None)` resolves to headless on Linux and headed on Windows and macOS (`server.py:210-217`); its README notes that headless mode may be less stealthy (`mcp_servers/README.md:19`) (**Tier A**). Since 4.60.0 the `seleniumbase` / `sbase` command starts this MCP server instead of the CLI whenever the `UV` environment variable is set, as it is under `uvx` and `uv run`; if `mcp` cannot be imported, it first installs `mcp` with `uv pip install`, without a version pin (`console_scripts/run.py:894-924`, **Tier A**).
 
-4.55.1 added an opt-in **Fast Mode** (`SB(fast=True)`, `--fast` for pytest and behave; default off; `plugins/sb_manager.py:136`, `plugins/pytest_plugin.py:871-879`). When it is set, the `sb_cdp` wrappers skip the fixed 0.2 s `page.wait` after clicks, the 0.05 s wait after scrolls, and the `CDP_MODE_OPEN_WAIT` sleep after `open()` (`core/sb_cdp.py:47-53`, `core/browser_launcher.py:481-487`). The option text describes it as running "at full speed" and says it "may impact stealth" (**Tier B**). It does not change the per-event pauses inside `cdp_driver/element.py`; only `fast_type()` / `fast_keys()` skip those (**Tier A**). Since 4.58.0 Fast Mode also changes the launch command line: UC Mode and CDP Mode now keep Chromium's IPC flooding protection on, and add `--disable-ipc-flooding-protection` only when Fast Mode is set (`core/browser_launcher.py:2801-2804`, `cdp_driver/config.py:285-288`; the code comment calls the switch detectable, **Tier A**).
+4.55.1 added an opt-in **Fast Mode** (`SB(fast=True)`, `--fast` for pytest and behave; default off; `plugins/sb_manager.py:136`, `plugins/pytest_plugin.py:872-880`). When it is set, the `sb_cdp` wrappers skip the fixed 0.2 s `page.wait` after clicks, the 0.05 s wait after scrolls, and the `CDP_MODE_OPEN_WAIT` sleep after `open()` (`core/sb_cdp.py:47-53`, `core/browser_launcher.py:485-491`). The option text describes it as running "at full speed" and says it "may impact stealth" (**Tier B**). It does not change the per-event pauses inside `cdp_driver/element.py`; only `fast_type()` / `fast_keys()` skip those (**Tier A**). Since 4.58.0 Fast Mode also changes the launch command line: UC Mode and CDP Mode keep Chromium's IPC flooding protection on, and add `--disable-ipc-flooding-protection` only when Fast Mode is set (`core/browser_launcher.py:2809-2812`, `cdp_driver/config.py:289-292`; the code comment calls the switch detectable, **Tier A**).
 
-4.58.0 also added a **`no_tt`** option (`SB(no_tt=True)`, `--no-tt`; `plugins/sb_manager.py:130`, `plugins/pytest_plugin.py:1335-1348`). UC Mode and CDP Mode no longer pass `--test-type` unless a proxy is set; with a proxy they still pass it (it suppresses startup infobars) unless `no_tt` is set (`core/browser_launcher.py:2846-2854`, `cdp_driver/config.py:271-280`, **Tier A**). The option help says `--test-type` "is detectable, however very few sites are currenly trying to detect it" (**Tier B**).
+4.58.0 also added a **`no_tt`** option (`SB(no_tt=True)`, `--no-tt`; `plugins/sb_manager.py:130`, `plugins/pytest_plugin.py:1346-1359`). UC Mode and CDP Mode no longer pass `--test-type` unless a proxy is set; with a proxy they still pass it (it suppresses startup infobars) unless `no_tt` is set (`core/browser_launcher.py:2849-2863`, `cdp_driver/config.py:275-284`, **Tier A**). The option help says `--test-type` "is detectable, however very few sites are currenly trying to detect it" (**Tier B**).
+
+**Headless CDP Mode** was reworked between 4.59.0 and 4.60.5. When a headless Pure CDP Mode browser reports a `Headless` user agent, `cdp_util.start()` quits it and launches it again with a cleaned `--user-agent` (`cdp_driver/cdp_util.py:740-775`). The window is 1440x1056 (`config/settings.py`). On navigation, the driver sets a 1920x1080 virtual screen (Chrome 142 and later per the code comment; older versions get a viewport override), sets the notification permission to "prompt" (`cdp_driver/browser.py:534-576`), and sends User-Agent Client Hints metadata with the user-agent override (`cdp_driver/connection.py:379-548, 600-639`). The metadata builder has a fixed GREASE brand (`Not/A)Brand`, version 8). It recognises a Chrome user agent only when the browser's executable path contains "google"; for other Chromium builds whose user agent carries only a `Chrome/` token it matches no brand (**Tier A**, not run). The 4.59.0 release notes say headless CDP Mode "now has all the stealth of headed CDP Mode" (**Tier B**), while `SKILLS.md:141` still advises running headed when investigating detection because headless "can change your fingerprint".
+
+**Automatic CAPTCHA attempts:** since 4.60.4 every CDP Mode page load checks the page title. If it contains `...` or `…`, as a "Just a moment..." interstitial does, and still does after about 0.65 to 1 s, `solve_captcha()` runs without being called (`cdp_driver/tab.py:393-412`, `cdp_driver/browser.py:736-758`, `core/sb_cdp.py:183-200, 4089-4104`). The check is on any title with an ellipsis, not only challenge pages, and no option to turn it off was located. `solve_captcha()` does nothing when it recognises no CAPTCHA (**Tier A**).
+
+**Chromium sandbox on Linux:** since 4.60.4 CDP Mode always passes `--no-sandbox` on Linux, and its `sandbox=True` default no longer has an effect there (`cdp_driver/config.py:367-368`). Before that, it did so only when running as root or with `sandbox=False`. The UC Mode launcher passes `--no-sandbox` on Linux as well (`core/browser_launcher.py:2697-2701`). On Windows and macOS neither stealth mode adds it by default (**Tier A**).
 
 ## Technical summary
 
 | Property | Verified state |
 |---|---|
-| **Automation transports** | Two: patched ChromeDriver (UC Mode, `undetected/patcher.py`) and a CDP-native driver derived from nodriver (`undetected/cdp_driver/`; protocol bindings come from the external `mycdp` package, `setup.py:179`). 202 Python files with `cdp` in their path. **Tier A** |
+| **Automation transports** | Two: patched ChromeDriver (UC Mode, `undetected/patcher.py`) and a CDP-native driver derived from nodriver (`undetected/cdp_driver/`; protocol bindings come from the external `mycdp` package, `setup.py:180`). 216 Python files with `cdp` in their path. **Tier A** |
 | **ChromeDriver marker removal** | `window.cdc_*` / `$cdc_*` injection sites overwritten with equal-length whitespace; call-function cache name randomised (`undetected/patcher.py:212-248`). `Chrome.get()` additionally collects window properties matching `^[a-z]{3}_[a-z]{22}_` and registers a `Page.addScriptToEvaluateOnNewDocument` script that deletes them (`undetected/__init__.py:381-439`). **Tier A** |
 | **`Runtime.enable` tell** | No `Runtime.enable` call and no `Runtime` event handler located in the SeleniumBase tree (0 matches; a control search for `runtime` matches six files under `undetected/`). The CDP bindings come from the external `mycdp` package and the protocol traffic was not observed. CDP Mode attaches no WebDriver, but no explicit countermeasure was found. **Tier D** |
-| **Input simulation** | UC-Mode PyAutoGUI methods move with `pyautogui.moveTo(x, y, 0.25, pyautogui.easeOutQuad)` and then click (`browser_launcher.py:1258-1285`; CDP-Mode equivalent `sb_cdp.py:2325-2353`, 0.27 s). CDP-Mode `click()` sends `Input.dispatchMouseEvent` events — one `mouseMoved` to the element centre, then press and release at the centre ±0.875 px with randomised 3.6–4.6 ms and 15–16 ms pauses (`cdp_driver/element.py:498-583`) — and falls back to a JS `el.click()` (`element.py:369-399`). Typing goes through `Input.dispatchKeyEvent` (rawKeyDown/char/keyUp on Windows and macOS, `char` events only on Linux, `element.py:850-867`). Since 4.58.0 the rawKeyDown/char/keyUp path brackets uppercase letters and shifted symbols with a `Shift` keydown and keyUp and sets the Shift modifier and the unshifted key text on each event (`element.py:877-1017`); the Linux `char` path is unchanged. `press_keys()` adds 40–49 ms per key, and `fast_type()` / `fast_keys()` (added between 4.51.12 and 4.54.13) remove the pauses (`element.py:824-1019`). The `sb_cdp` click wrappers then wait a fixed 0.2 s unless Fast Mode is set. **No mouse-motion model** beyond the single eased move — `rg -i 'bezier|trajector|jitter'` over the whole tree returns 0 matches. **Tier A** |
-| **Fingerprint spoofing** | None implemented at the engine level; stealth is protocol- and driver-level. CDP Mode can apply timezone, locale, user-agent, platform and geolocation overrides over CDP (`cdp_driver/browser.py:458-474, 519-520`) and strips the `Headless` token from the user-agent string in headless mode. No canvas, WebGL, audio or hardware-property rewriting code was located (a search for those terms hits only the `--enable-3d-apis` / `--use-angle=swiftshader-webgl` launch options and their help text, recorder JS, and `base_case.py` canvas-drawing test helpers). **Tier A** |
-| **CDP Mode launch flags** | Chrome is started directly, not through chromedriver, with the `Config` default arguments (`cdp_driver/config.py:227-261`) and a `--disable-features=` list that includes `UserAgentClientHint`, `IsolateOrigins`, `site-per-process` and `WebRtcHideLocalIpsWithMdns` (`:336-344`; `MediaRouter` was dropped from the list in 4.57.0). Since 4.58.0 `--test-type` is added only when a proxy is set and `no_tt` is not (never for Brave, `:271-280`), `--disable-infobars` is added for Chrome for Testing (`:263-270`), and `--disable-ipc-flooding-protection` only in Fast Mode (`:285-288`); `--headless=new` when headless (`:360`). The UC-Mode launcher applies the same `--test-type`, infobar and IPC-flooding rules and no longer passes `--disable-popup-blocking` (`core/browser_launcher.py:2801-2804, 2838-2854, 2874-2876`). No `--enable-automation` argument; `--disable-blink-features=AutomationControlled` appears once in the tree, in the Edge WebDriver branch (`core/browser_launcher.py:4583-4585`). **Tier A** |
-| **CAPTCHA handling** | Click-based solving for Turnstile, reCAPTCHA, DataDome slider, Friendly Captcha, Incapsula hCaptcha (`sb_cdp.py:2708-2729`); the async `cdp_driver` `Tab.solve_captcha()` handles four of the five, without the DataDome slider (`cdp_driver/tab.py:1719`). **Tier A** that the code paths exist |
+| **Input simulation** | UC-Mode PyAutoGUI methods move with `pyautogui.moveTo(x, y, 0.25, pyautogui.easeOutQuad)` and then click (`browser_launcher.py:1265-1292`; CDP-Mode equivalent `sb_cdp.py:2380-2408`, 0.27 s). CDP-Mode `click()` sends `Input.dispatchMouseEvent` events — one `mouseMoved` to the element centre, then press and release at the centre ±0.875 px with randomised 3.6–4.6 ms and 15–16 ms pauses (`cdp_driver/element.py:498-583`) — and falls back to a JS `el.click()` (`element.py:369-399`). Typing goes through `Input.dispatchKeyEvent` (rawKeyDown/char/keyUp on Windows and macOS, `char` events only on Linux, `element.py:850-867`). Since 4.58.0 the rawKeyDown/char/keyUp path brackets uppercase letters and shifted symbols with a `Shift` keydown and keyUp and sets the Shift modifier and the unshifted key text on each event (`element.py:877-1017`); the Linux `char` path is unchanged. `press_keys()` adds 40–49 ms per key, and `fast_type()` / `fast_keys()` (added between 4.51.12 and 4.54.13) remove the pauses (`element.py:824-1019`). The `sb_cdp` click wrappers then wait a fixed 0.2 s unless Fast Mode is set. **No mouse-motion model** beyond the single eased move — `rg -i 'bezier|trajector|jitter'` over the whole tree returns 0 matches. **Tier A** |
+| **Fingerprint spoofing** | None implemented at the engine level; stealth is protocol- and driver-level. CDP Mode can apply timezone, locale, user-agent, platform and geolocation overrides over CDP (`cdp_driver/browser.py:459-479, 524-525`). Since 4.59.x user-agent overrides also carry Client Hints metadata (`cdp_driver/connection.py:379-548`), and headless mode removes the `Headless` token from the user agent and sets a 1920x1080 virtual screen (see Overview). No canvas, WebGL, audio or hardware-property rewriting code was located (a search for those terms hits only the `--enable-3d-apis` / `--use-angle=swiftshader-webgl` launch options and their help text, recorder JS, and `base_case.py` canvas-drawing test helpers). **Tier A** |
+| **CDP Mode launch flags** | Chrome is started directly, not through chromedriver, with the `Config` default arguments (`cdp_driver/config.py:229-266`) and a `--disable-features=` list that includes `IsolateOrigins` and `site-per-process` (`:340-347`). 4.60.5 took `UserAgentClientHint`, `WebRtcHideLocalIpsWithMdns`, `WebAuthentication`, `PasskeyAuth` and `PrivacySandboxSettings4` off that list for UC and CDP Mode, so those Chromium features keep their defaults, and dropped the `--disable-auto-reload`, `--animation-duration-scale=0` and `--wm-window-animations-disabled` switches. Since 4.58.0 `--test-type` is added only when a proxy is set and `no_tt` is not (never for Brave, `:275-284`), `--disable-infobars` is added for Chrome for Testing (`:267-274`), and `--disable-ipc-flooding-protection` only in Fast Mode (`:289-292`); `--headless=new` when headless (`:361-362`); `--no-sandbox` always on Linux (`:367-368`); `--ignore-certificate-errors` when a proxy is set (`:353-356`). The temporary profile sets the WebRTC policy to `disable_non_proxied_udp` (`:435-438`). The UC-Mode launcher applies the same `--test-type`, infobar and IPC-flooding rules (`core/browser_launcher.py:2809-2812, 2847-2863`). It passes `--disable-popup-blocking` again since 4.60.3 unless the new `enable_popup_blocking` option (`--epb`) is set (`:2880-2885`). No `--enable-automation` argument; `--disable-blink-features=AutomationControlled` appears once in the tree, in the Edge WebDriver branch (`core/browser_launcher.py:4601-4603`). **Tier A** |
+| **CAPTCHA handling** | Click-based solving for Turnstile, reCAPTCHA, DataDome slider, Friendly Captcha, Incapsula hCaptcha (`sb_cdp.py:2763-2784`); the async `cdp_driver` `Tab.solve_captcha()` handles four of the five, without the DataDome slider (`cdp_driver/tab.py:1755`). That async solver runs automatically on page loads whose title contains an ellipsis (since 4.60.4). **Tier A** that the code paths exist |
 | **Engine coverage** | Chromium only for stealth features |
 | **Test integration** | pytest and unittest — the only one of the ten tracked tools providing this |
-| **MCP server** | `mcp_servers/server.py`: 24 `@mcp.tool` functions over Pure CDP Mode, stdio transport; `seleniumbase-mcp` console script (`setup.py:349`), `[mcp]` extra. **Tier A** |
-| **Project state** | 33 contributors, 14 open issues, 13,272 stars, 1,612 forks, last push 2026-11-19; 4.58.2 released 2026-11-19 |
+| **MCP server** | `mcp_servers/server.py`: 24 `@mcp.tool` functions over Pure CDP Mode, stdio transport; `seleniumbase-mcp` console script (`setup.py:348`), `[mcp]` extra. **Tier A** |
+| **Project state** | 33 contributors, 12 open issues, 13,350 stars, 1,616 forks, last push 2026-12-24; 4.60.5 released 2026-12-24 |
 
 Claim scope: the project publishes runnable example scripts against named protected
 sites rather than a coverage grid. Script existence is verifiable (**Tier A**); outcomes
 are not published as measurements.
 
 > **Note on this analysis:** claims below were verified against the SeleniumBase source
-> at commit `11f3610` (2026-11-19, v4.58.2). Code excerpts were re-read at that commit,
+> at commit `3b7e6dd` (2026-12-24, v4.60.5). Code excerpts were re-read at that commit,
 > and line numbers refer to it; file paths are given so you can check them yourself.
 
 ---
@@ -121,7 +127,7 @@ UC Mode Flow (Stealthy):
 
 ### 3. Disconnect/Reconnect Mechanism
 
-The signature UC Mode technique — disconnect chromedriver during sensitive moments. The real logic is in `seleniumbase/core/browser_launcher.py` (`uc_open_with_reconnect`, line 607). Note it navigates by opening the URL in a **new tab via `window.open`** while disconnected, then reconnects and switches to that tab:
+The signature UC Mode technique — disconnect chromedriver during sensitive moments. The real logic is in `seleniumbase/core/browser_launcher.py` (`uc_open_with_reconnect`, line 611). Note it navigates by opening the URL in a **new tab via `window.open`** while disconnected, then reconnects and switches to that tab:
 
 ```python
 # seleniumbase/core/browser_launcher.py  (uc_open_with_reconnect, abridged)
@@ -144,7 +150,7 @@ if url.startswith("http:") or url.startswith("https:"):
         )
 ```
 
-The function also short-circuits in two cases: when CDP Mode is already active it calls `driver.cdp.get(url)` instead (`browser_launcher.py:623-626`), and for Opera and Comet it activates CDP Mode rather than reconnecting (`:609-621`).
+The function also short-circuits in two cases: when CDP Mode is already active it calls `driver.cdp.get(url)` instead (`browser_launcher.py:627-630`), and for Opera and Comet it activates CDP Mode rather than reconnecting (`:613-625`).
 
 The `reconnect()` / `disconnect()` / `connect()` primitives live in `seleniumbase/undetected/__init__.py` (`reconnect` line 480, `disconnect` line 532, `connect` lines 549–592). `reconnect(timeout)` (default `0.1` s) stops the chromedriver service, sleeps for `timeout`, then restarts it — so during the wait window the page runs with no WebDriver connection attached.
 
@@ -160,7 +166,7 @@ sb.uc_click(selector)                              # click while disconnected
 
 ### 4. CDP Mode (the recommended maximum-stealth path)
 
-CDP Mode drives Chrome purely over the Chrome DevTools Protocol with **no WebDriver connected**. Its driver is a fork **"based on NoDriver"** (`seleniumbase/undetected/cdp_driver/`; the docstring on line 1 of `cdp_util.py` and `browser.py` says so), i.e. derived from `ultrafunkamsterdam/nodriver`. The high-level wrapper is `seleniumbase/core/sb_cdp.py` (4,030 lines; class `CDPMethods` has 276 methods, 216 of them public, after 4.58.0 added `highlight_if_visible()`) and the entry class is `sb_cdp.Chrome` (`sb_cdp.py:4005`).
+CDP Mode drives Chrome purely over the Chrome DevTools Protocol with **no WebDriver connected**. Its driver is a fork **"based on NoDriver"** (`seleniumbase/undetected/cdp_driver/`; the docstring on line 1 of `cdp_util.py` and `browser.py` says so), i.e. derived from `ultrafunkamsterdam/nodriver`. The high-level wrapper is `seleniumbase/core/sb_cdp.py` (4,105 lines; class `CDPMethods` has 277 methods, 217 of them public, after 4.59.0 added `get_numeric_text()`) and the entry class is `sb_cdp.Chrome` (`sb_cdp.py:4062`).
 
 ```python
 # seleniumbase/fixtures/base_case.py  (activate_cdp_mode)  and
@@ -205,7 +211,7 @@ It ships in three formats: `sb_cdp` "sync", `SB()` "nested sync", and `cdp_drive
 
 ### 6. PyAutoGUI Integration for CAPTCHAs
 
-For checkbox-style CAPTCHAs, UC/CDP Mode can use PyAutoGUI to click at the OS level, outside the browser context. PyAutoGUI is in `install_requires` on Linux (`setup.py:228`) and an **optional extra** on other platforms (`pip install seleniumbase[pyautogui]`, `setup.py:306-308`); `install_pyautogui_if_missing()` also installs it on first use (`browser_launcher.py:1170`). The click-solving methods are in `seleniumbase/core/browser_launcher.py` and `seleniumbase/core/sb_cdp.py`:
+For checkbox-style CAPTCHAs, UC/CDP Mode can use PyAutoGUI to click at the OS level, outside the browser context. PyAutoGUI is in `install_requires` on Linux (`setup.py:229`) and an **optional extra** on other platforms (`pip install seleniumbase[pyautogui]`, `setup.py:308-310`); `install_pyautogui_if_missing()` also installs it on first use (`browser_launcher.py:1177`). The click-solving methods are in `seleniumbase/core/browser_launcher.py` and `seleniumbase/core/sb_cdp.py`:
 
 ```python
 # UC Mode (WebDriver) side — browser_launcher.py
@@ -219,7 +225,7 @@ sb.cdp.solve_captcha()        # click-solve via CDP (alias: click_captcha())
 sb.cdp.gui_click_captcha()    # click-solve via PyAutoGUI
 ```
 
-The dispatcher `sb_cdp.__click_captcha()` (`sb_cdp.py:2708-2729`) inspects the page source and routes to the correct handler. At `11f3610` it recognizes **five** CAPTCHA situations (detectors at `sb_cdp.py:2451-2518`). The only solver change since `f9955d0` is 4.58.0's DataDome fix: the detector and the slider handler now match the `geo.captcha-delivery.com` captcha/interstitial iframe anywhere in the page rather than only as a direct child of `body` (`sb_cdp.py:2478-2487, 2568-2574`):
+The dispatcher `sb_cdp.__click_captcha()` (`sb_cdp.py:2763-2784`) inspects the page source and routes to the correct handler. At `3b7e6dd` it recognizes **five** CAPTCHA situations (detectors at `sb_cdp.py:2506-2573`). Since 4.58.0 the DataDome detector and slider handler match the `geo.captcha-delivery.com` captcha/interstitial iframe anywhere in the page (`sb_cdp.py:2533-2542, 2623-2629`). 4.60.3 narrowed one Turnstile selector to `[data-testid*="challenge-"] div:not([class])` (`sb_cdp.py:2799-2802`), and 4.60.4 made CDP Mode page loads call the solver automatically (see Overview):
 
 - Cloudflare Turnstile (`_on_a_cf_turnstile_page`)
 - Google reCAPTCHA (`_on_a_g_recaptcha_page`)
@@ -236,14 +242,14 @@ elif self._on_a_datadome_slider_page():       ... datadome slider
 elif self._on_a_friendly_captcha_page():      ... friendly captcha
 ```
 
-**Mechanism:** `gui_click_captcha()` issues OS-level mouse events through PyAutoGUI, outside the browser process. `solve_captcha()` / `click_captcha()` run the same dispatcher with `use_cdp=True`, which sends the click as a CDP `click_with_offset()` instead (`sb_cdp.py:2697-2706`); the Incapsula hCaptcha branch always uses the CDP click (`sb_cdp.py:2598-2645`), and the DataDome slider branch always uses a PyAutoGUI drag (`gui_drag_drop_points`) after reading the slider geometry from the captcha iframe URL opened in a new tab (`sb_cdp.py:2568-2596`). The Turnstile branch first rewrites `center` / `right` alignment in page `class` and `style` attributes to `left` through `page.evaluate()` so that the click offset is predictable (`sb_cdp.py:2782-2864`). Note: these are **click/slide solvers** for the "prove you're human" checkbox/slider widgets — they are not image-recognition solvers, and they still require a real display (see limitations).
+**Mechanism:** `gui_click_captcha()` issues OS-level mouse events through PyAutoGUI, outside the browser process. `solve_captcha()` / `click_captcha()` run the same dispatcher with `use_cdp=True`, which sends the click as a CDP `click_with_offset()` instead (`sb_cdp.py:2752-2761`); the Incapsula hCaptcha branch always uses the CDP click (`sb_cdp.py:2653-2700`), and the DataDome slider branch always uses a PyAutoGUI drag (`gui_drag_drop_points`) after reading the slider geometry from the captcha iframe URL opened in a new tab (`sb_cdp.py:2623-2651`). The Turnstile branch first rewrites `center` / `right` alignment in page `class` and `style` attributes to `left` through `page.evaluate()` so that the click offset is predictable (`sb_cdp.py:2839-2920`). Note: these are **click/slide solvers** for the "prove you're human" checkbox/slider widgets — they are not image-recognition solvers. The PyAutoGUI paths, including the DataDome slider, need a real or virtual display (see limitations); the CDP-click paths contain no PyAutoGUI call.
 
 ---
 
 ## Architecture
 
 ```
-SeleniumBase Stealth Stack (v4.58.x):
+SeleniumBase Stealth Stack (v4.60.x):
 ┌─────────────────────────────────────────────┐
 │  Your Code                                   │
 │  SB(uc=True) / sb_cdp.Chrome() / sb.cdp.*    │
@@ -289,7 +295,7 @@ sb.uc_gui_handle_captcha()                         # auto-detect CF vs reCAPTCHA
 sb.disconnect(); sb.connect(); sb.reconnect(timeout)
 ```
 
-### CDP Mode Methods (`sb_cdp.py`, 276 methods in `CDPMethods`, 216 public)
+### CDP Mode Methods (`sb_cdp.py`, 277 methods in `CDPMethods`, 217 public)
 ```python
 sb.activate_cdp_mode(url)          # switch from UC/WebDriver into CDP Mode
 sb.cdp.open(url)
@@ -312,7 +318,7 @@ sb.cdp.get_endpoint_url()          # for Stealthy Playwright attach
 > weaker than a benchmark. Whether any given script still passes today depends on the
 > site's current configuration and your IP. Nothing here was executed. **Tier B.**
 
-Most stealth examples live under `examples/cdp_mode/` (Pure CDP Mode; 186 `.py` files including the subdirectory) and `examples/cdp_mode/playwright/` (Stealthy Playwright; 36 `.py` files). Protection labels follow the project's own example headings (`examples/cdp_mode/ReadMe.md:178, 229, 280, 328`; for Walmart the heading reads Akamai with PerimeterX):
+Most stealth examples live under `examples/cdp_mode/` (Pure CDP Mode; 200 `.py` files including the subdirectory) and `examples/cdp_mode/playwright/` (Stealthy Playwright; 37 `.py` files). Protection labels follow the project's own example headings (`examples/cdp_mode/ReadMe.md:182, 227, 278, 326`; for Walmart the heading reads Akamai with PerimeterX):
 
 | Service | Protection Type | Example File (verified present) |
 |---------|-----------------|---------------------------------|
@@ -323,9 +329,9 @@ Most stealth examples live under `examples/cdp_mode/` (Pure CDP Mode; 186 `.py` 
 | PerimeterX / general anti-bot | Behavioral / AI detection | `examples/cdp_mode/raw_walmart.py`, `raw_cdp_walmart.py` |
 | Google reCAPTCHA | Invisible / checkbox challenges | `examples/cdp_mode/raw_cdp_recaptcha.py` |
 | Bing CAPTCHA | Challenge page | `examples/cdp_mode/raw_cdp_bing_cap.py` (added in 4.55.0) |
-| Fingerprint / bot-detection probes | Fingerprint & automation checks | `examples/cdp_mode/raw_browserscan.py`, `raw_cdp_sannysoft.py`, `raw_cdp_fingerprint.py`, `raw_cdp_pixelscan.py`, `raw_cdp_clearcote.py` and `raw_clearcote.py` (Clearcote audit page; the UC + CDP variant added in 4.58.0), `playwright/raw_stealth_sync.py` (BrowserScan, Sannysoft and a Turnstile in one Stealthy Playwright script; added in 4.56.2) |
+| Fingerprint / bot-detection probes | Fingerprint & automation checks | `examples/cdp_mode/raw_browserscan.py`, `raw_cdp_sannysoft.py`, `raw_cdp_fingerprint.py`, `raw_cdp_pixelscan.py`, `raw_cdp_clearcote.py` and `raw_clearcote.py` (Clearcote audit page; the UC + CDP variant added in 4.58.0), `playwright/raw_stealth_sync.py` (BrowserScan, Sannysoft and a Turnstile in one Stealthy Playwright script; added in 4.56.2); added since 4.58.2: `raw_cdp_creepjs.py`, `raw_cdp_device_scan.py`, `raw_cdp_fp_scan.py`, `raw_cdp_webrtc.py`, `raw_client_hints.py` |
 
-**Real-world sites demonstrated (current examples):** GitLab, Planet Minecraft, LinkedIn, Bing, Pokemon.com, Hyatt.com, BestWestern.com, Walmart.com, Nike, Nordstrom, SeatGeek, Indeed, Idealista, Reddit, Amazon, Petco, Yelp, NET-A-PORTER, Ticketmaster (`raw_ticketmaster.py`, added in 4.56.3), Rastreator (`raw_cdp_rastreator.py`, added in 4.58.0), plus dedicated fingerprint/bot-detection test-site scripts (BrowserScan, Sannysoft, Pixelscan). *(Note: the older top-level `raw_bing.py` referenced in prior docs is no longer present; Bing CAPTCHA examples live under `examples/cdp_mode/playwright/raw_bing_cap_*.py` and, since 4.55.0, `examples/cdp_mode/raw_cdp_bing_cap.py`.)*
+**Real-world sites demonstrated (current examples):** GitLab, Planet Minecraft, LinkedIn, Bing, Pokemon.com, Hyatt.com, BestWestern.com, Walmart.com, Nike, Nordstrom, SeatGeek, Indeed, Idealista, Reddit, Amazon, Petco, Yelp, NET-A-PORTER, Ticketmaster (`raw_ticketmaster.py`, added in 4.56.3), Rastreator (`raw_cdp_rastreator.py`, added in 4.58.0), and, added since 4.58.2, eBay, Adidas, United, Rightmove and Trader Joe's, plus dedicated fingerprint/bot-detection test-site scripts (BrowserScan, Sannysoft, Pixelscan). *(Note: the older top-level `raw_bing.py` referenced in prior docs is no longer present; Bing CAPTCHA examples live under `examples/cdp_mode/playwright/raw_bing_cap_*.py` and, since 4.55.0, `examples/cdp_mode/raw_cdp_bing_cap.py`.)*
 
 ---
 
@@ -388,12 +394,12 @@ with SB(uc=True, proxy="user:pass@host:port", incognito=True) as sb:
 ## Important Limitations
 
 ### 1. UC Mode + Headless = Detectable
-At `f9955d0`, `help_docs/uc_mode.md:144` stated that UC Mode "is detectable in Headless Mode". The 4.55.1 revision of that guide softens this to "may be detectable in headless mode" (`help_docs/uc_mode.md:232` at `11f3610`, **Tier B**). On Linux the guide recommends a virtual display instead:
+The UC Mode guide says UC Mode "may be detectable in headless mode" (`help_docs/uc_mode.md:224`, **Tier B**). The headless changes in 4.59.0 to 4.60.5 are in the CDP driver (see Overview), not in UC Mode's chromedriver path. On Linux the guide recommends a virtual display instead:
 ```python
 # DON'T — detectable
 with SB(uc=True, headless=True) as sb: ...
 
-# DO (Linux) — xvfb virtual display (SB() turns it on by default for UC Mode when headed/headless are unset: plugins/sb_manager.py:829-839)
+# DO (Linux) — xvfb virtual display (SB() turns it on by default for UC Mode when headed/headless are unset: plugins/sb_manager.py:834-844; its default size is 1920x1080 since 4.59.0, was 1366x768)
 with SB(uc=True, xvfb=True) as sb: ...
 ```
 `xvfb=True` is also **required for PyAutoGUI** CAPTCHA methods on headless Linux, since PyAutoGUI needs a display.
@@ -415,7 +421,7 @@ pip install seleniumbase[pyautogui]     # extra on Windows/macOS; already in ins
 ```
 
 ### 4. Chromium-only stealth
-UC Mode / CDP Mode stealth targets Chromium-family browsers (Chrome, Chromium, Chrome for Testing, Brave, Edge, Opera, Comet; `cdp_driver/cdp_util.py:652-681`; Comet is not supported on Linux, `core/detect_b_ver.py:224`). There is no Firefox stealth path. Edge is routed to Pure CDP Mode: `activate_cdp_mode()` from a non-UC Edge driver raises and points to `sb_cdp.Chrome(url, browser="edge")` (`fixtures/base_case.py:5141-5148`).
+UC Mode / CDP Mode stealth targets Chromium-family browsers (Chrome, Chromium, Chrome for Testing, Brave, Edge, Opera, Comet; `cdp_driver/cdp_util.py:655-685`; Comet is not supported on Linux, `core/detect_b_ver.py:224`). There is no Firefox stealth path. Edge is routed to Pure CDP Mode: `activate_cdp_mode()` from a non-UC Edge driver raises and points to `sb_cdp.Chrome(url, browser="edge")` (`fixtures/base_case.py:5161-5170`).
 
 ### 5. These are click-solvers, not image solvers
 `solve_captcha()` / `uc_gui_click_captcha()` click checkboxes or slide sliders to pass challenges that only require "prove you're human." They do not recognize images or read distorted text; hard interactive challenges (image grids) are not solved.
@@ -432,10 +438,10 @@ UC Mode / CDP Mode stealth targets Chromium-family browsers (Chrome, Chromium, C
 | **Multiple Stealth Modes** | UC Mode, CDP Mode (NoDriver-based), Stealthy Playwright Mode |
 | **Built-in CAPTCHA click-solving** | Turnstile, reCAPTCHA, DataDome slider, Friendly Captcha, Incapsula hCaptcha |
 | **Complete Testing Framework** | pytest / unittest / behave (BDD) integration, Recorder, Dashboard |
-| **Example scripts** | 440 `.py` files under `examples/`, 186 of them under `examples/cdp_mode/` (**Tier A** counts) |
-| **Release cadence** | v4.58.2 (2026-11-19); nine releases between 2026-10-16 and 2026-11-19 |
+| **Example scripts** | 455 `.py` files under `examples/`, 200 of them under `examples/cdp_mode/` (**Tier A** counts) |
+| **Release cadence** | v4.60.5 (2026-12-24); 11 releases between 2026-11-21 and 2026-12-24 |
 | **MCP server** | `seleniumbase-mcp` exposes Pure CDP Mode as 24 tools (`mcp_servers/`) |
-| **Deployment support** | CI/CD integrations, `Dockerfile`, S3 logging plugin, proxy (incl. socks5h) support |
+| **Deployment support** | CI/CD integrations, `Dockerfile`, S3 logging plugin, proxy (incl. socks5h) support. The bundled Selenium Grid commands and Selenium IDE converter were removed in 4.60.0 |
 | **MIT licensed** | Fully open source |
 
 ### Limitations
@@ -444,8 +450,9 @@ UC Mode / CDP Mode stealth targets Chromium-family browsers (Chrome, Chromium, C
 |------------|---------|
 | **Complexity** | Large learning curve due to feature breadth |
 | **Performance** | UC/CDP Mode slower than plain Selenium (reconnect + CDP overhead) |
-| **Headless Limitation** | UC Mode detectable in headless mode; use xvfb on Linux |
-| **Heavy Dependencies** | 58 distinct packages in `install_requires` (`selenium==4.53.0` at `setup.py:206`, trio, websockets, pytest, …; PyOTP was replaced by an in-house TOTP routine in 4.58.1); Python >=3.10 (`setup.py:165`) |
+| **Headless Limitation** | UC Mode may be detectable in headless mode, per its guide; use xvfb on Linux |
+| **No Chromium sandbox on Linux** | UC Mode and, since 4.60.4, CDP Mode always pass `--no-sandbox` on Linux (`cdp_driver/config.py:367-368`) |
+| **Heavy Dependencies** | 58 distinct packages in `install_requires` (`selenium==4.55.0` at `setup.py:207`, trio, websockets, pytest, …); Python >=3.10 (`setup.py:166`) |
 | **PyAutoGUI + display** | PyAutoGUI-based CAPTCHA clicking needs the package and a real/virtual display |
 | **Chromium-Focused** | Stealth is Chromium-only; no Firefox stealth |
 
@@ -456,7 +463,7 @@ UC Mode / CDP Mode stealth targets Chromium-family browsers (Chrome, Chromium, C
 | Property | SeleniumBase | Patchright | Botasaurus | CloakBrowser |
 |---|---|---|---|---|
 | **Automation transports** | 2 (UC Mode, CDP Mode) | 1 (patched Playwright driver) | 1 (raw CDP) | 1 (patched Chromium + Playwright API) |
-| **`Runtime.enable` tell** | Tier D — not located in source | isolated contexts, Console API disabled | not addressed | Tier D — not in wrapper README |
+| **`Runtime.enable` tell** | Tier D — not located in source | isolated contexts, Console API disabled | no send in driver source (untested) | Tier D — not in wrapper README |
 | **CAPTCHA click-solving** | Turnstile, reCAPTCHA, DataDome slider, Friendly Captcha, Incapsula hCaptcha | none | Cloudflare challenge only | none |
 | **Mouse-motion model** | none (single eased move or CDP click, randomised pauses) | none | Bézier + Gaussian noise | `humanize` (Tier B) |
 | **Engine-level fingerprint control** | none | none | none | C++ patches (Tier B) |
@@ -471,7 +478,7 @@ UC Mode / CDP Mode stealth targets Chromium-family browsers (Chrome, Chromium, C
 - Complex Chromium sites with **multiple anti-bot layers**
 - Need **click/slide CAPTCHA handling** (Turnstile, reCAPTCHA, DataDome slider)
 - Want a **complete testing framework** (pytest/behave, Recorder, Dashboard)
-- Python preference with a large set of runnable example scripts (440 `.py` files under `examples/`)
+- Python preference with a large set of runnable example scripts (455 `.py` files under `examples/`)
 - Want **Playwright's API with SeleniumBase stealth** (Stealthy Playwright Mode)
 - Projects requiring **CI/CD integration**
 
@@ -490,8 +497,8 @@ UC Mode / CDP Mode stealth targets Chromium-family browsers (Chrome, Chromium, C
 |---|---|---|---|
 | Standard Selenium | yes | unmodified chromedriver | no stealth measures |
 | UC Mode | yes, with disconnect/reconnect | `cdc_` markers overwritten in the chromedriver binary; browser-first launch | the earlier path; `help_docs/uc_mode.md:7` points to CDP Mode as its successor |
-| CDP Mode (NoDriver-based) | **no** | driven over CDP with no WebDriver in the loop | "bypasses bot-detection with Chromium-based browsers" (`README.md:69`); recommended "for maximum stealth" in `SKILLS.md:140` |
-| Stealthy Playwright | **no** | CDP Mode stealth behind the Playwright API | "extends CDP Mode's stealth to Playwright" (`README.md:70`) |
+| CDP Mode (NoDriver-based) | **no** | driven over CDP with no WebDriver in the loop | "can bypass bot-detection, handle CAPTCHAs" (`README.md:62`); recommended "for maximum stealth" in `SKILLS.md:139` |
+| Stealthy Playwright | **no** | CDP Mode stealth behind the Playwright API | "makes Playwright stealthy" (`README.md:62`) |
 
 *(Relative speed here is qualitative; SeleniumBase publishes no hard throughput benchmarks and none are asserted in this analysis.)*
 
@@ -501,12 +508,12 @@ UC Mode / CDP Mode stealth targets Chromium-family browsers (Chrome, Chromium, C
 
 | Path | What it contains |
 |------|------------------|
-| `seleniumbase/__version__.py` | Version string (currently `4.58.2`) |
+| `seleniumbase/__version__.py` | Version string (currently `4.60.5`) |
 | `seleniumbase/undetected/patcher.py` | ChromeDriver `cdc_` binary patching |
 | `seleniumbase/undetected/__init__.py` | `reconnect` / `disconnect` / `connect` primitives |
 | `seleniumbase/core/browser_launcher.py` | `uc_open_with_reconnect`, `uc_open_with_disconnect`, `uc_click`, `uc_gui_click_*` |
-| `seleniumbase/undetected/cdp_driver/` | CDP-native driver, "based on NoDriver" (`config.py`: Chrome launch arguments) |
-| `seleniumbase/core/sb_cdp.py` | CDP Mode wrapper + `solve_captcha` dispatcher (276 methods in `CDPMethods`); Fast Mode checks |
+| `seleniumbase/undetected/cdp_driver/` | CDP-native driver, "based on NoDriver" (`config.py`: Chrome launch arguments; `connection.py`: Client Hints metadata; `browser.py`: headless screen setup, automatic CAPTCHA check) |
+| `seleniumbase/core/sb_cdp.py` | CDP Mode wrapper + `solve_captcha` dispatcher (277 methods in `CDPMethods`); Fast Mode checks |
 | `seleniumbase/fixtures/base_case.py` | `activate_cdp_mode` and the SB API surface |
 | `examples/cdp_mode/` | Pure CDP Mode example scripts (many `raw_*` scripts) |
 | `examples/cdp_mode/playwright/` | Stealthy Playwright Mode examples |
@@ -516,7 +523,7 @@ UC Mode / CDP Mode stealth targets Chromium-family browsers (Chrome, Chromium, C
 
 ## Bottom Line
 
-SeleniumBase covers a wider feature surface than any other tool compared here: two automation transports, a test framework, and CAPTCHA handling in one package. The 4.5x line re-centred on **CDP Mode** (NoDriver-derived, WebDriver-free) as the project's documented stealth path, added **Stealthy Playwright Mode**, extended click-solving to Turnstile, reCAPTCHA, DataDome slider, Friendly Captcha, and Incapsula hCaptcha, and (from 4.53.0) added an in-tree MCP server over Pure CDP Mode. 4.58.0 trimmed two launch switches the project's own comments call detectable (`--test-type` without a proxy, `--disable-ipc-flooding-protection` outside Fast Mode) and added Shift key events to CDP typing on Windows and macOS.
+SeleniumBase covers a wider feature surface than any other tool compared here: two automation transports, a test framework, and CAPTCHA handling in one package. The 4.5x and 4.60 releases re-centred on **CDP Mode** (NoDriver-derived, WebDriver-free) as the project's documented stealth path, added **Stealthy Playwright Mode**, extended click-solving to Turnstile, reCAPTCHA, DataDome slider, Friendly Captcha, and Incapsula hCaptcha, and (from 4.53.0) added an in-tree MCP server over Pure CDP Mode. 4.58.0 trimmed two launch switches the project's own comments call detectable (`--test-type` without a proxy, `--disable-ipc-flooding-protection` outside Fast Mode) and added Shift key events to CDP typing on Windows and macOS. 4.59.0 to 4.60.5 reworked headless CDP Mode (user agent, Client Hints, virtual screen), made CDP Mode try its CAPTCHA solver automatically on titles with an ellipsis, and turned the Chromium sandbox off for CDP Mode on Linux.
 
 **Applicability:** Chromium targets requiring interactive CAPTCHA handling, or projects that need automation and pytest/unittest integration in one dependency — the only one of the ten tracked tools providing the latter.
 
@@ -536,4 +543,4 @@ SeleniumBase covers a wider feature surface than any other tool compared here: t
 - [CDP Mode Methods (Stealth API)](https://github.com/seleniumbase/SeleniumBase/blob/master/help_docs/cdp_mode_methods.md)
 - [Discord Community](https://discord.gg/Edhgd7X)
 
-*(Analysis verified against SeleniumBase v4.58.2, commit `11f3610`, 2026-11-20, read from a clone inside the network-severed sandbox described in [METHODOLOGY.md](METHODOLOGY.md#source-handling).)*
+*(Analysis verified against SeleniumBase v4.60.5, commit `3b7e6dd`, 2026-12-27, read from a clone inside the network-severed sandbox described in [METHODOLOGY.md](METHODOLOGY.md#source-handling).)*

@@ -32,10 +32,11 @@ TIMEOUT = 30
 TOOLS = [
     {
         "name": "Camoufox",
-        "primary": "daijro/camoufox",
-        "repos": ["daijro/camoufox", "daijro/browserforge"],
-        "pypi": ["camoufox"],
-        "npm": [],
+        "primary": "daijro/camoucat",
+        "repos": ["daijro/camoucat", "CamouBrowser/camoucore", "daijro/browserforge"],
+        # Renamed Camoucat in December 2026; `camoufox` stays published as a wrapper.
+        "pypi": ["camoucat", "camoufox"],
+        "npm": ["camoucat"],
         "include_prereleases": True,
     },
     {
@@ -102,11 +103,11 @@ TOOLS = [
     },
     {
         "name": "invisible_playwright",
-        "primary": "feder-cr/invisible_playwright",
+        "primary": "oss-invisible/playwright",
         "repos": [
-            "feder-cr/invisible_playwright",
-            "feder-cr/invisible_core",
-            "feder-cr/firefox_antidetect_patch",
+            "oss-invisible/playwright",
+            "oss-invisible/core",
+            "oss-invisible/firefox_antidetect_patch",
         ],
         "pypi": ["invisible-playwright", "invisible-core"],
         "npm": [],
@@ -123,6 +124,11 @@ TOOLS = [
 ]
 
 
+# Lookups that failed (rate limit, network, renamed package). A failed lookup must never
+# be rendered as "no releases", so --write refuses to touch STATUS.md while any exist.
+FAILURES: list[str] = []
+
+
 def fetch_json(url: str, token: str | None = None) -> dict | list | None:
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
     if token and "api.github.com" in url:
@@ -130,7 +136,8 @@ def fetch_json(url: str, token: str | None = None) -> dict | list | None:
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
             return json.load(resp)
-    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, json.JSONDecodeError):
+    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, json.JSONDecodeError) as exc:
+        FAILURES.append(f"{url}: {exc}")
         return None
 
 
@@ -172,7 +179,9 @@ def gh_repo(repo: str, token: str | None) -> dict:
 
 def gh_release(repo: str, token: str | None, include_prereleases: bool) -> str:
     releases = fetch_json(f"https://api.github.com/repos/{repo}/releases?per_page=20", token)
-    if not isinstance(releases, list) or not releases:
+    if not isinstance(releases, list):
+        return "?"
+    if not releases:
         return "— (no GitHub releases)"
     if not include_prereleases:
         releases = [r for r in releases if not r.get("prerelease")] or releases
@@ -297,6 +306,14 @@ def main() -> int:
 
     text = render(rows, stamp)
     print(text)
+
+    if FAILURES:
+        print(f"\n{len(FAILURES)} lookup(s) failed:", file=sys.stderr)
+        for failure in sorted(FAILURES):
+            print(f"  {failure}", file=sys.stderr)
+        if args.write:
+            print("STATUS.md not written; set GITHUB_TOKEN and re-run.", file=sys.stderr)
+        return 1
 
     if args.write:
         target = REPO_ROOT / "STATUS.md"

@@ -17,6 +17,7 @@ CTR=antidetect-box
 IMG=antidetect-inspect:latest
 REPOS="
 daijro/camoufox
+CamouBrowser/camoucore
 daijro/browserforge
 Kaliiiiiiiiii-Vinyzu/patchright
 Kaliiiiiiiiii-Vinyzu/patchright-python
@@ -37,7 +38,7 @@ clearcotelabs/clearcote-profiles
 rebrowser/rebrowser-patches
 feder-cr/invisible_playwright
 feder-cr/invisible_core
-feder-cr/invisible_firefox
+feder-cr/firefox_antidetect_patch
 "
 
 build_image() {
@@ -68,18 +69,18 @@ start_ctr() {
 net_off() { docker network disconnect bridge "$CTR" 2>/dev/null && echo "network: DISCONNECTED"; }
 net_on()  { docker network connect bridge "$CTR" 2>/dev/null && echo "network: connected"; }
 
+# Clones and pulls run in parallel, at most $JOBS at a time (default 6).
 do_clone() {
-  for r in $REPOS; do
-    name="${r#*/}"
-    if docker exec "$CTR" test -d "/src/$name/.git"; then
-      docker exec "$CTR" git -C "/src/$name" fetch --depth 50 -q origin >/dev/null 2>&1 \
-        && docker exec "$CTR" sh -c "cd /src/$name && git reset --hard -q \"origin/\$(git symbolic-ref --short HEAD)\"" >/dev/null 2>&1 \
-        && echo "  pulled  $r" || echo "  FAIL    $r"
+  printf '%s\n' $REPOS | docker exec -i "$CTR" xargs -P "${JOBS:-6}" -n 1 sh -c '
+    r=$1; d=/src/${r#*/}
+    if [ -d "$d/.git" ]; then
+      git -C "$d" fetch --depth 50 -q origin 2>/dev/null &&
+        git -C "$d" reset --hard -q "origin/$(git -C "$d" symbolic-ref --short HEAD)" &&
+        echo "  pulled  $r" || echo "  FAIL    $r"
     else
-      docker exec "$CTR" git clone --depth 50 -q "https://github.com/$r.git" "/src/$name" >/dev/null 2>&1 \
-        && echo "  cloned  $r" || echo "  FAIL    $r"
-    fi
-  done
+      git clone --depth 50 -q "https://github.com/$r.git" "$d" 2>/dev/null &&
+        echo "  cloned  $r" || echo "  FAIL    $r"
+    fi' sh
 }
 
 case "${1:-up}" in
