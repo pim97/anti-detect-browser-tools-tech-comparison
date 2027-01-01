@@ -452,6 +452,7 @@ WAF deployments.
 | BrowserScan | Fingerprint surface | [browserscan.net](https://www.browserscan.net/bot-detection) |
 | CreepJS | Fingerprint coherence and contradiction detection | [abrahamjuliot.github.io/creepjs](https://abrahamjuliot.github.io/creepjs/) |
 | Fingerprint.com | Vendor bot-detection demo | [fingerprint.com](https://fingerprint.com/products/bot-detection/) |
+| FingerprintIQ | Browser fingerprint, TLS/network signals, and bot-detection checks | [fingerprintiq.com/inspect](https://fingerprintiq.com/inspect) |
 | Pixelscan | Leak and consistency detection | [pixelscan.net](https://pixelscan.net/) |
 
 ---
